@@ -1,0 +1,38 @@
+using CampusApi.Data.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CampusApi.Data.Configurations;
+
+public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
+{
+    public void Configure(EntityTypeBuilder<Enrollment> builder)
+    {
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.DegreeLevel).HasConversion<string>().HasMaxLength(20);
+
+        builder.HasIndex(x => x.UserId);
+        builder.HasIndex(x => new { x.UniversityId, x.FieldOfStudyId });
+
+        builder.HasOne(x => x.User)
+            .WithMany(x => x.Enrollments)
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.University)
+            .WithMany(x => x.Enrollments)
+            .HasForeignKey(x => x.UniversityId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.UniversityEmail)
+            .WithMany(x => x.Enrollments)
+            .HasForeignKey(x => x.UniversityEmailId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.FieldOfStudy)
+            .WithMany(x => x.Enrollments)
+            .HasForeignKey(x => x.FieldOfStudyId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

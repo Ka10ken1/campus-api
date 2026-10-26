@@ -1,0 +1,16 @@
+namespace CampusApi.Data.Entities;
+
+public class User
+{
+    public Guid Id { get; set; }
+    public required string DisplayName { get; set; }
+    public string? Email { get; set; }
+    public bool EmailVerified { get; set; }
+    public string? AvatarUrl { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public ICollection<ExternalLogin> ExternalLogins { get; set; } = [];
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = [];
+    public ICollection<UniversityEmail> UniversityEmails { get; set; } = [];
+    public ICollection<Enrollment> Enrollments { get; set; } = [];
+}

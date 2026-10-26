@@ -1,0 +1,25 @@
+using CampusApi.Data.Entities;
+using CampusApi.Data.Seeding;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CampusApi.Data.Configurations;
+
+public class UniversityDomainConfiguration : IEntityTypeConfiguration<UniversityDomain>
+{
+    public void Configure(EntityTypeBuilder<UniversityDomain> builder)
+    {
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Domain).HasMaxLength(255).IsRequired();
+
+        builder.HasIndex(x => x.Domain).IsUnique();
+
+        builder.HasOne(x => x.University)
+            .WithMany(x => x.Domains)
+            .HasForeignKey(x => x.UniversityId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.SeedUniversityDomains();
+    }
+}

@@ -1,0 +1,23 @@
+using CampusApi.Data.Entities;
+using CampusApi.Data.Seeding;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CampusApi.Data.Configurations;
+
+public class UniversityConfiguration : IEntityTypeConfiguration<University>
+{
+    public void Configure(EntityTypeBuilder<University> builder)
+    {
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.Country).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.City).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.Location).HasColumnType("geography (point, 4326)");
+
+        builder.HasIndex(x => x.Location).HasMethod("gist");
+
+        builder.SeedUniversities();
+    }
+}
