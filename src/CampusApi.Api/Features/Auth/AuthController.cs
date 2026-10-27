@@ -17,7 +17,7 @@ public class AuthController(ISender sender) : ControllerBase
     {
         var tokens = await sender.Send(new ExternalLoginCommand(request.Provider, request.IdToken), cancellationToken);
 
-        return tokens is null ? Unauthorized() : Ok(tokens);
+        return Ok(tokens);
     }
 
     [HttpPost("refresh")]
@@ -25,7 +25,7 @@ public class AuthController(ISender sender) : ControllerBase
     {
         var tokens = await sender.Send(new RefreshCommand(request.RefreshToken), cancellationToken);
 
-        return tokens is null ? Unauthorized() : Ok(tokens);
+        return Ok(tokens);
     }
 
     [HttpPost("logout")]

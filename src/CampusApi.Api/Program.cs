@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Data;
@@ -59,9 +60,14 @@ builder.Services.AddControllers()
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

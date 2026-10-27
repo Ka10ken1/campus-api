@@ -1,3 +1,4 @@
+using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
@@ -12,24 +13,24 @@ public class ExternalLoginHandler(
     TimeProvider timeProvider,
     ITokenService tokenService,
     IEnumerable<IExternalTokenValidator> validators
-) : ICommandHandler<ExternalLoginCommand, AuthTokens?>
+) : ICommandHandler<ExternalLoginCommand, AuthTokens>
 {
     private const int DisplayNameMaxLength = 100;
 
-    public async Task<AuthTokens?> Handle(ExternalLoginCommand command, CancellationToken cancellationToken)
+    public async Task<AuthTokens> Handle(ExternalLoginCommand command, CancellationToken cancellationToken)
     {
         var validator = validators.SingleOrDefault(x => x.Provider == command.Provider);
 
         if (validator is null)
         {
-            return null;
+            throw new BadRequestException($"Provider '{command.Provider}' is not supported.");
         }
 
         var identity = await validator.ValidateAsync(command.IdToken, cancellationToken);
 
         if (identity is null)
         {
-            return null;
+            throw new UnauthorizedException("Invalid external token.");
         }
 
         var now = timeProvider.GetUtcNow();
