@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using CampusApi.Api.Common.Exceptions;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,7 @@ public class TokenService(
         return BuildTokens(userId, rawRefreshToken, now);
     }
 
-    public async Task<AuthTokens?> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+    public async Task<AuthTokens> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
 
@@ -39,19 +40,20 @@ public class TokenService(
 
         if (token is null)
         {
-            return null;
+            throw new UnauthorizedException("Invalid refresh token.");
         }
 
         // A revoked token being presented again means it was stolen or replayed.
         if (token.RevokedAt is not null)
         {
             await RevokeSessionAsync(token.SessionId, now, cancellationToken);
-            return null;
+
+            throw new UnauthorizedException("Invalid refresh token.");
         }
 
         if (token.ExpiresAt <= now)
         {
-            return null;
+            throw new UnauthorizedException("Invalid refresh token.");
         }
 
         var (nextToken, rawRefreshToken) = AddRefreshToken(token.UserId, token.SessionId, now);
@@ -117,7 +119,12 @@ public class TokenService(
 
         var accessToken = new JsonWebTokenHandler().CreateToken(descriptor);
 
-        return new AuthTokens(accessToken, rawRefreshToken, expiresAt);
+        return new AuthTokens
+        {
+            AccessToken = accessToken,
+            RefreshToken = rawRefreshToken,
+            AccessTokenExpiresAt = expiresAt
+        };
     }
 
     private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

@@ -1,0 +1,3 @@
+namespace CampusApi.Api.Common.Exceptions;
+
+public class UnauthorizedException(string message) : CampusException(ErrorCode.Unauthorized, message);

@@ -4,4 +4,4 @@ using CampusApi.Data.Enums;
 
 namespace CampusApi.Api.Features.Auth.ExternalLogin;
 
-public record ExternalLoginCommand(AuthProvider Provider, string IdToken) : ICommand<AuthTokens?>;
+public record ExternalLoginCommand(AuthProvider Provider, string IdToken) : ICommand<AuthTokens>;
