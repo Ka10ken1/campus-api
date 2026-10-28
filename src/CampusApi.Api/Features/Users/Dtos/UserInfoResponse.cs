@@ -1,3 +1,5 @@
+using CampusApi.Api.Features.Enrollments.Dtos;
+
 namespace CampusApi.Api.Features.Users.Dtos;
 
 public record UserInfoResponse
@@ -8,4 +10,5 @@ public record UserInfoResponse
     public required bool EmailVerified { get; init; }
     public string? AvatarUrl { get; init; }
     public required bool IsStudent { get; init; }
+    public EnrollmentResponse? CurrentEnrollment { get; init; }
 }
