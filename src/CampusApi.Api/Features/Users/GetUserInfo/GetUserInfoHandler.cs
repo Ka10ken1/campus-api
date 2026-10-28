@@ -1,5 +1,6 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
@@ -8,13 +9,16 @@ using Microsoft.EntityFrameworkCore;
 namespace CampusApi.Api.Features.Users.GetUserInfo;
 
 public class GetUserInfoHandler(
-    CampusDbContext dbContext
+    CampusDbContext dbContext,
+    ICurrentUser currentUser
 ) : IQueryHandler<GetUserInfoQuery, UserInfoResponse>
 {
     public async Task<UserInfoResponse> Handle(GetUserInfoQuery query, CancellationToken cancellationToken)
     {
+        var userId = currentUser.UserId;
+
         var userInfo = await dbContext.Users
-            .Where(x => x.Id == query.UserId)
+            .Where(x => x.Id == userId)
             .Select(x => new UserInfoResponse
             {
                 Id = x.Id,
@@ -26,7 +30,7 @@ public class GetUserInfoHandler(
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        EntityNotFoundException.ThrowIfNull(userInfo, nameof(User), query.UserId);
+        EntityNotFoundException.ThrowIfNull(userInfo, nameof(User), userId);
 
         return userInfo;
     }
