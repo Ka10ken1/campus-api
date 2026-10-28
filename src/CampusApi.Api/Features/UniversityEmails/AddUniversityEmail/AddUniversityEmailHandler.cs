@@ -15,6 +15,7 @@ public class AddUniversityEmailHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     IEmailSender emailSender,
+    ICurrentUser currentUser,
     IOptions<UniversityEmailOptions> options
 ) : ICommandHandler<AddUniversityEmailCommand, UniversityEmailResponse>
 {
@@ -23,13 +24,14 @@ public class AddUniversityEmailHandler(
     public async Task<UniversityEmailResponse> Handle(AddUniversityEmailCommand command, CancellationToken cancellationToken)
     {
         var settings = options.Value;
+        var userId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
 
-        var userExists = await dbContext.Users.AnyAsync(x => x.Id == command.UserId, cancellationToken);
+        var userExists = await dbContext.Users.AnyAsync(x => x.Id == userId, cancellationToken);
 
         if (!userExists)
         {
-            EntityNotFoundException.Throw(nameof(User), command.UserId);
+            EntityNotFoundException.Throw(nameof(User), userId);
         }
 
         var (email, normalizedEmail, domain) = ParseEmail(command.Email);
@@ -44,7 +46,7 @@ public class AddUniversityEmailHandler(
             universityEmail = new UniversityEmail
             {
                 Id = Guid.NewGuid(),
-                UserId = command.UserId,
+                UserId = userId,
                 UniversityId = university.Id,
                 Email = email,
                 NormalizedEmail = normalizedEmail
@@ -54,7 +56,7 @@ public class AddUniversityEmailHandler(
         }
         else
         {
-            if (universityEmail.UserId != command.UserId)
+            if (universityEmail.UserId != userId)
             {
                 throw new ConflictException("This university email is already registered.");
             }

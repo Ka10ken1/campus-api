@@ -1,6 +1,6 @@
-using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Features.UniversityEmails.AddUniversityEmail;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
+using CampusApi.Api.Features.UniversityEmails.VerifyUniversityEmail;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,14 +17,15 @@ public class UniversityEmailsController(
     [HttpPost]
     public async Task<ActionResult<UniversityEmailResponse>> AddUniversityEmail(AddUniversityEmailRequest request, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
+        var response = await sender.Send(new AddUniversityEmailCommand(request.Email), cancellationToken);
 
-        if (userId is null)
-        {
-            return Unauthorized();
-        }
+        return Ok(response);
+    }
 
-        var response = await sender.Send(new AddUniversityEmailCommand(userId.Value, request.Email), cancellationToken);
+    [HttpPost("verify")]
+    public async Task<ActionResult<UniversityEmailResponse>> VerifyUniversityEmail(VerifyUniversityEmailRequest request, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new VerifyUniversityEmailCommand(request.Token), cancellationToken);
 
         return Ok(response);
     }
