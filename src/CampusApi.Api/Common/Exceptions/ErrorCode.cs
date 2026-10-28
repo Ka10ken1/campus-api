@@ -4,5 +4,7 @@ public enum ErrorCode
 {
     EntityNotFound,
     Unauthorized,
-    BadRequest
+    BadRequest,
+    Conflict,
+    TooManyRequests
 }

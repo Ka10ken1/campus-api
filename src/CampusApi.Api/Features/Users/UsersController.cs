@@ -1,4 +1,3 @@
-using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Api.Features.Users.GetUserInfo;
 using MediatR;
@@ -16,14 +15,7 @@ public class UsersController(
     [HttpGet("userInfo")]
     public async Task<ActionResult<UserInfoResponse>> GetUserInfo(CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-
-        if (userId is null)
-        {
-            return Unauthorized();
-        }
-
-        var userInfo = await sender.Send(new GetUserInfoQuery(userId.Value), cancellationToken);
+        var userInfo = await sender.Send(new GetUserInfoQuery(), cancellationToken);
 
         return Ok(userInfo);
     }

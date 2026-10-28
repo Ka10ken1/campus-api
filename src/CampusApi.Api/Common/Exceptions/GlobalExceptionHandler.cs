@@ -41,6 +41,10 @@ public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService
                 return StatusCodes.Status401Unauthorized;
             case ErrorCode.BadRequest:
                 return StatusCodes.Status400BadRequest;
+            case ErrorCode.Conflict:
+                return StatusCodes.Status409Conflict;
+            case ErrorCode.TooManyRequests:
+                return StatusCodes.Status429TooManyRequests;
             default:
                 return StatusCodes.Status500InternalServerError;
         }

@@ -1,8 +1,12 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.OpenApi;
+using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
+using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -31,12 +35,26 @@ if (string.IsNullOrWhiteSpace(jwtOptions.SigningKey))
 
 builder.Services.Configure<JwtOptions>(jwtSection);
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
 builder.Services.Configure<GoogleOptions>(builder.Configuration.GetSection("Google"));
-builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddScoped<GoogleTokenValidator>();
+    builder.Services.AddScoped<IExternalTokenValidator, DevTokenValidator>();
+}
+else
+{
+    builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
+}
+
+builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSection("UniversityEmail"));
+builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -58,7 +76,7 @@ builder.Services
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
