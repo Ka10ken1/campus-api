@@ -1,8 +1,10 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
+using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +39,9 @@ builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof
 
 builder.Services.Configure<GoogleOptions>(builder.Configuration.GetSection("Google"));
 builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
+
+builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSection("UniversityEmail"));
+builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
