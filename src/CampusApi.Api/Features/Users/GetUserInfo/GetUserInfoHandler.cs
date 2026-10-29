@@ -29,6 +29,13 @@ public class GetUserInfoHandler(
                 Email = x.Email,
                 EmailVerified = x.EmailVerified,
                 AvatarUrl = x.AvatarUrl,
+                Bio = x.Bio,
+                Interests = x.Interests,
+                Privacy = new PrivacySettingsResponse
+                {
+                    ProfileVisibility = x.ProfileVisibility,
+                    MessagePermission = x.MessagePermission
+                },
                 IsStudent = x.UniversityEmails.Any(e => e.VerifiedAt != null)
             })
             .SingleOrDefaultAsync(cancellationToken);

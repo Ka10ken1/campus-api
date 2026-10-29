@@ -9,6 +9,9 @@ public record UserInfoResponse
     public string? Email { get; init; }
     public required bool EmailVerified { get; init; }
     public string? AvatarUrl { get; init; }
+    public string? Bio { get; init; }
+    public required List<string> Interests { get; init; }
+    public required PrivacySettingsResponse Privacy { get; init; }
     public required bool IsStudent { get; init; }
     public EnrollmentResponse? CurrentEnrollment { get; init; }
 }

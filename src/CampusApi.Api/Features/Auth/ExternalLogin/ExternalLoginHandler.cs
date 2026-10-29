@@ -54,6 +54,12 @@ public class ExternalLoginHandler(
         }
         else
         {
+            // Signing in again reactivates a deactivated account.
+            await dbContext.Users
+                .IgnoreQueryFilters()
+                .Where(x => x.Id == login.UserId && x.IsDeactivated && x.DeletedOn == null)
+                .ExecuteUpdateAsync(x => x.SetProperty(u => u.IsDeactivated, false), cancellationToken);
+
             login.LastLoginAt = now;
         }
 

@@ -16,6 +16,7 @@ public class UniversityEmail
     public string? VerificationTokenHash { get; set; }
     public DateTimeOffset? TokenExpiresAt { get; set; }
     public DateTimeOffset? LastSentAt { get; set; }
+    public DateTimeOffset? DeletedOn { get; set; }
 
     public ICollection<Enrollment> Enrollments { get; set; } = [];
 }

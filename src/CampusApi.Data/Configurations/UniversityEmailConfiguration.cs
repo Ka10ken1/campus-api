@@ -14,8 +14,11 @@ public class UniversityEmailConfiguration : IEntityTypeConfiguration<UniversityE
         builder.Property(x => x.NormalizedEmail).HasMaxLength(320).IsRequired();
         builder.Property(x => x.VerificationTokenHash).HasMaxLength(128);
 
-        builder.HasIndex(x => x.NormalizedEmail).IsUnique();
+        // A deleted account's emails can be registered again by a new account.
+        builder.HasIndex(x => x.NormalizedEmail).IsUnique().HasFilter("deleted_on IS NULL");
         builder.HasIndex(x => x.VerificationTokenHash);
+
+        builder.HasQueryFilter(x => x.DeletedOn == null);
 
         builder.HasOne(x => x.User)
             .WithMany(x => x.UniversityEmails)
