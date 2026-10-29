@@ -6,5 +6,6 @@ public enum ErrorCode
     Unauthorized,
     BadRequest,
     Conflict,
+    Forbidden,
     TooManyRequests
 }

@@ -9,6 +9,8 @@ public class UniversityConfiguration : IEntityTypeConfiguration<University>
 {
     public void Configure(EntityTypeBuilder<University> builder)
     {
+        builder.ToTable("universities");
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();

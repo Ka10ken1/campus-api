@@ -8,6 +8,8 @@ public class ExternalLoginConfiguration : IEntityTypeConfiguration<ExternalLogin
 {
     public void Configure(EntityTypeBuilder<ExternalLogin> builder)
     {
+        builder.ToTable("external_logins");
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Provider).HasConversion<string>().HasMaxLength(20);

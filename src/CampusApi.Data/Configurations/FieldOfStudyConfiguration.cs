@@ -9,6 +9,8 @@ public class FieldOfStudyConfiguration : IEntityTypeConfiguration<FieldOfStudy>
 {
     public void Configure(EntityTypeBuilder<FieldOfStudy> builder)
     {
+        builder.ToTable("fields_of_study");
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name).HasMaxLength(150).IsRequired();

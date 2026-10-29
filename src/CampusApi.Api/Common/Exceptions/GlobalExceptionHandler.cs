@@ -43,6 +43,8 @@ public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService
                 return StatusCodes.Status400BadRequest;
             case ErrorCode.Conflict:
                 return StatusCodes.Status409Conflict;
+            case ErrorCode.Forbidden:
+                return StatusCodes.Status403Forbidden;
             case ErrorCode.TooManyRequests:
                 return StatusCodes.Status429TooManyRequests;
             default:

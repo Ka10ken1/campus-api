@@ -21,4 +21,5 @@ public class User
     public ICollection<RefreshToken> RefreshTokens { get; set; } = [];
     public ICollection<UniversityEmail> UniversityEmails { get; set; } = [];
     public ICollection<Enrollment> Enrollments { get; set; } = [];
+    public ICollection<ConversationParticipant> ConversationParticipants { get; set; } = [];
 }
