@@ -2,6 +2,7 @@ using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
+using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,8 @@ public class SendMessageHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IMessagingPolicy messagingPolicy
+    IMessagingPolicy messagingPolicy,
+    IChatNotifier chatNotifier
 ) : ICommandHandler<SendMessageCommand, MessageResponse>
 {
     private const int BodyMaxLength = 2000;
@@ -68,7 +70,7 @@ public class SendMessageHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return new MessageResponse
+        var response = new MessageResponse
         {
             Id = message.Id,
             ConversationId = message.ConversationId,
@@ -76,5 +78,10 @@ public class SendMessageHandler(
             Body = message.Body,
             CreatedAt = message.CreatedAt
         };
+
+        // The sender is included so their other devices update too.
+        await chatNotifier.MessageSentAsync([..recipientIds, userId], response);
+
+        return response;
     }
 }
