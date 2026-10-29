@@ -8,6 +8,8 @@ public class UniversityEmailConfiguration : IEntityTypeConfiguration<UniversityE
 {
     public void Configure(EntityTypeBuilder<UniversityEmail> builder)
     {
+        builder.ToTable("university_emails");
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Email).HasMaxLength(320).IsRequired();
