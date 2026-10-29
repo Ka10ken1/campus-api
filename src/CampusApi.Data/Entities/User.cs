@@ -1,3 +1,5 @@
+using CampusApi.Data.Enums;
+
 namespace CampusApi.Data.Entities;
 
 public class User
@@ -7,6 +9,12 @@ public class User
     public string? Email { get; set; }
     public bool EmailVerified { get; set; }
     public string? AvatarUrl { get; set; }
+    public string? Bio { get; set; }
+    public List<string> Interests { get; set; } = [];
+    public ProfileVisibility ProfileVisibility { get; set; }
+    public MessagePermission MessagePermission { get; set; }
+    public bool IsDeactivated { get; set; }
+    public DateTimeOffset? DeletedOn { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = [];

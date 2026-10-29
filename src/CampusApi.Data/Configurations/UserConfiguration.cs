@@ -1,4 +1,5 @@
 using CampusApi.Data.Entities;
+using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,5 +14,21 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.DisplayName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Email).HasMaxLength(320);
         builder.Property(x => x.AvatarUrl).HasMaxLength(2048);
+        builder.Property(x => x.Bio).HasMaxLength(500);
+        builder.Property(x => x.Interests).HasDefaultValueSql("'{}'");
+
+        // Database defaults so existing users get the open settings when the columns are added.
+        builder.Property(x => x.ProfileVisibility)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(ProfileVisibility.Everyone);
+
+        builder.Property(x => x.MessagePermission)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(MessagePermission.Everyone);
+
+        builder.HasQueryFilter(x => !x.IsDeactivated);
+
     }
 }
