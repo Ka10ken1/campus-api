@@ -55,6 +55,8 @@ public class DiscoverUsersHandler(
             .Where(x => x.EndedAt == null
                 && x.UserId != viewerId
                 && !x.User!.IsDeactivated
+                && !dbContext.BlockedUsers.Any(b => (b.UserId == viewerId && b.BlockedUserId == x.UserId)
+                    || (b.UserId == x.UserId && b.BlockedUserId == viewerId))
                 && (x.User.ProfileVisibility == ProfileVisibility.Everyone
                     || (x.User.ProfileVisibility == ProfileVisibility.SameUniversity && x.UniversityId == viewerUniversityId)));
 

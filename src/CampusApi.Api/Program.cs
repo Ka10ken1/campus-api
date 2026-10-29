@@ -6,6 +6,7 @@ using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
+using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -38,6 +39,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IMessagingPolicy, MessagingPolicy>();
 
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
