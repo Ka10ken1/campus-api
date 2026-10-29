@@ -1,5 +1,9 @@
+using CampusApi.Api.Features.Users.DeleteAccount;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Api.Features.Users.GetUserInfo;
+using CampusApi.Api.Features.Users.GetUserProfile;
+using CampusApi.Api.Features.Users.UpdatePrivacySettings;
+using CampusApi.Api.Features.Users.UpdateProfile;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,5 +22,47 @@ public class UsersController(
         var userInfo = await sender.Send(new GetUserInfoQuery(), cancellationToken);
 
         return Ok(userInfo);
+    }
+
+    [HttpGet("users/{id:guid}")]
+    public async Task<ActionResult<UserProfileResponse>> GetUserProfile(Guid id, CancellationToken cancellationToken)
+    {
+        var profile = await sender.Send(new GetUserProfileQuery(id), cancellationToken);
+
+        return Ok(profile);
+    }
+
+    [HttpPut("users/me/profile")]
+    public async Task<ActionResult<UserInfoResponse>> UpdateProfile(UpdateProfileRequest request, CancellationToken cancellationToken)
+    {
+        var command = new UpdateProfileCommand(
+            request.DisplayName,
+            request.Bio,
+            request.AvatarUrl,
+            request.Interests);
+
+        await sender.Send(command, cancellationToken);
+
+        var userInfo = await sender.Send(new GetUserInfoQuery(), cancellationToken);
+
+        return Ok(userInfo);
+    }
+
+    [HttpPut("users/me/privacy")]
+    public async Task<ActionResult<PrivacySettingsResponse>> UpdatePrivacySettings(UpdatePrivacySettingsRequest request, CancellationToken cancellationToken)
+    {
+        var command = new UpdatePrivacySettingsCommand(request.ProfileVisibility, request.MessagePermission);
+
+        var response = await sender.Send(command, cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpDelete("users/me")]
+    public async Task<IActionResult> DeleteAccount(CancellationToken cancellationToken)
+    {
+        await sender.Send(new DeleteAccountCommand(), cancellationToken);
+
+        return NoContent();
     }
 }
