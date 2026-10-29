@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Enrollments.Dtos;
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
 using CampusApi.Api.Features.Universities.Dtos;
@@ -14,7 +15,8 @@ namespace CampusApi.Api.Features.Users.GetUserProfile;
 
 public class GetUserProfileHandler(
     CampusDbContext dbContext,
-    ICurrentUser currentUser
+    ICurrentUser currentUser,
+    IMessagingPolicy messagingPolicy
 ) : IQueryHandler<GetUserProfileQuery, UserProfileResponse>
 {
     public async Task<UserProfileResponse> Handle(GetUserProfileQuery query, CancellationToken cancellationToken)
@@ -74,6 +76,17 @@ public class GetUserProfileHandler(
             EntityNotFoundException.Throw(nameof(User), query.UserId);
         }
 
+        var blockedByThem = await dbContext.BlockedUsers
+            .AnyAsync(x => x.UserId == user.Id && x.BlockedUserId == viewerId, cancellationToken);
+
+        if (blockedByThem)
+        {
+            EntityNotFoundException.Throw(nameof(User), query.UserId);
+        }
+
+        var isBlocked = await dbContext.BlockedUsers
+            .AnyAsync(x => x.UserId == viewerId && x.BlockedUserId == user.Id, cancellationToken);
+
         return new UserProfileResponse
         {
             Id = user.Id,
@@ -83,7 +96,8 @@ public class GetUserProfileHandler(
             Interests = user.Interests,
             IsStudent = user.IsStudent,
             CurrentEnrollment = currentEnrollment,
-            CanMessage = !isSelf && CanMessage(user.MessagePermission, sameUniversity)
+            IsBlocked = isBlocked,
+            CanMessage = !isSelf && await messagingPolicy.CanMessageAsync(viewerId, user.Id, cancellationToken)
         };
     }
 
@@ -91,13 +105,6 @@ public class GetUserProfileHandler(
     {
         ProfileVisibility.Everyone => true,
         ProfileVisibility.SameUniversity => sameUniversity,
-        _ => false
-    };
-
-    private static bool CanMessage(MessagePermission permission, bool sameUniversity) => permission switch
-    {
-        MessagePermission.Everyone => true,
-        MessagePermission.SameUniversity => sameUniversity,
         _ => false
     };
 }

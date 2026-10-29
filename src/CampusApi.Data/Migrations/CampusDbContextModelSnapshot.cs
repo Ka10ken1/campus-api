@@ -25,6 +25,80 @@ namespace CampusApi.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CampusApi.Data.Entities.BlockedUser", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("BlockedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "BlockedUserId")
+                        .HasName("pk_blocked_users");
+
+                    b.HasIndex("BlockedUserId")
+                        .HasDatabaseName("ix_blocked_users_blocked_user_id");
+
+                    b.ToTable("blocked_users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_blocked_users_not_self", "user_id <> blocked_user_id");
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversations");
+
+                    b.ToTable("conversations", (string)null);
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ConversationParticipant", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<DateTimeOffset?>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.HasKey("ConversationId", "UserId")
+                        .HasName("pk_conversation_participants");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_conversation_participants_user_id");
+
+                    b.ToTable("conversation_participants", (string)null);
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Enrollment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -203,6 +277,43 @@ namespace CampusApi.Data.Migrations
                             IsActive = true,
                             Name = "Psychology"
                         });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Message", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("body");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sender_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_messages");
+
+                    b.HasIndex("SenderId")
+                        .HasDatabaseName("ix_messages_sender_id");
+
+                    b.HasIndex("ConversationId", "CreatedAt")
+                        .HasDatabaseName("ix_messages_conversation_id_created_at");
+
+                    b.ToTable("messages", (string)null);
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.RefreshToken", b =>
@@ -578,6 +689,48 @@ namespace CampusApi.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.BlockedUser", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.User", "Blocked")
+                        .WithMany()
+                        .HasForeignKey("BlockedUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_blocked_users_users_blocked_user_id");
+
+                    b.HasOne("CampusApi.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_blocked_users_users_user_id");
+
+                    b.Navigation("Blocked");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ConversationParticipant", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Conversation", "Conversation")
+                        .WithMany("Participants")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_participants_conversations_conversation_id");
+
+                    b.HasOne("CampusApi.Data.Entities.User", "User")
+                        .WithMany("ConversationParticipants")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_participants_users_user_id");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Enrollment", b =>
                 {
                     b.HasOne("CampusApi.Data.Entities.FieldOfStudy", "FieldOfStudy")
@@ -629,6 +782,27 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.Message", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Conversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_conversations_conversation_id");
+
+                    b.HasOne("CampusApi.Data.Entities.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_users_sender_id");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Sender");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.RefreshToken", b =>
                 {
                     b.HasOne("CampusApi.Data.Entities.User", "User")
@@ -674,6 +848,13 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.Conversation", b =>
+                {
+                    b.Navigation("Messages");
+
+                    b.Navigation("Participants");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.FieldOfStudy", b =>
                 {
                     b.Navigation("Enrollments");
@@ -695,6 +876,8 @@ namespace CampusApi.Data.Migrations
 
             modelBuilder.Entity("CampusApi.Data.Entities.User", b =>
                 {
+                    b.Navigation("ConversationParticipants");
+
                     b.Navigation("Enrollments");
 
                     b.Navigation("ExternalLogins");

@@ -13,6 +13,10 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<UniversityEmail> UniversityEmails { get; set; }
     public DbSet<FieldOfStudy> FieldsOfStudy { get; set; }
     public DbSet<Enrollment> Enrollments { get; set; }
+    public DbSet<Conversation> Conversations { get; set; }
+    public DbSet<ConversationParticipant> ConversationParticipants { get; set; }
+    public DbSet<Message> Messages { get; set; }
+    public DbSet<BlockedUser> BlockedUsers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

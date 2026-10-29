@@ -12,5 +12,6 @@ public record UserProfileResponse
     public required List<string> Interests { get; init; }
     public required bool IsStudent { get; init; }
     public EnrollmentResponse? CurrentEnrollment { get; init; }
+    public required bool IsBlocked { get; init; }
     public required bool CanMessage { get; init; }
 }

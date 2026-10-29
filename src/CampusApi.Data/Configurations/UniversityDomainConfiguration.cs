@@ -9,6 +9,8 @@ public class UniversityDomainConfiguration : IEntityTypeConfiguration<University
 {
     public void Configure(EntityTypeBuilder<UniversityDomain> builder)
     {
+        builder.ToTable("university_domains");
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Domain).HasMaxLength(255).IsRequired();

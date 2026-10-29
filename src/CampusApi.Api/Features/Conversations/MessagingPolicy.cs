@@ -1,0 +1,53 @@
+using CampusApi.Data;
+using CampusApi.Data.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusApi.Api.Features.Conversations;
+
+public class MessagingPolicy(CampusDbContext dbContext) : IMessagingPolicy
+{
+    public async Task<bool> CanMessageAsync(Guid senderId, Guid recipientId, CancellationToken cancellationToken)
+    {
+        if (senderId == recipientId)
+        {
+            return false;
+        }
+
+        var blocked = await dbContext.BlockedUsers
+            .AnyAsync(x => (x.UserId == senderId && x.BlockedUserId == recipientId)
+                || (x.UserId == recipientId && x.BlockedUserId == senderId), cancellationToken);
+
+        if (blocked)
+        {
+            return false;
+        }
+
+        var permission = await dbContext.Users
+            .Where(x => x.Id == recipientId)
+            .Select(x => (MessagePermission?)x.MessagePermission)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        switch (permission)
+        {
+            case MessagePermission.Everyone:
+                return true;
+            case MessagePermission.SameUniversity:
+                return await SameUniversityAsync(senderId, recipientId, cancellationToken);
+            default:
+                return false;
+        }
+    }
+
+    private async Task<bool> SameUniversityAsync(Guid firstUserId, Guid secondUserId, CancellationToken cancellationToken)
+    {
+        var universityIds = await dbContext.Enrollments
+            .Where(x => x.EndedAt == null && (x.UserId == firstUserId || x.UserId == secondUserId))
+            .Select(x => new { x.UserId, x.UniversityId })
+            .ToListAsync(cancellationToken);
+
+        var first = universityIds.FirstOrDefault(x => x.UserId == firstUserId);
+        var second = universityIds.FirstOrDefault(x => x.UserId == secondUserId);
+
+        return first is not null && second is not null && first.UniversityId == second.UniversityId;
+    }
+}

@@ -8,6 +8,8 @@ public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
 {
     public void Configure(EntityTypeBuilder<Enrollment> builder)
     {
+        builder.ToTable("enrollments");
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.DegreeLevel).HasConversion<string>().HasMaxLength(20);
