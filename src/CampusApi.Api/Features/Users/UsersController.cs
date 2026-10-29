@@ -1,4 +1,6 @@
+using CampusApi.Api.Common.Paging;
 using CampusApi.Api.Features.Users.DeactivateAccount;
+using CampusApi.Api.Features.Users.DiscoverUsers;
 using CampusApi.Api.Features.Users.DeleteAccount;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Api.Features.Users.GetUserInfo;
@@ -23,6 +25,23 @@ public class UsersController(
         var userInfo = await sender.Send(new GetUserInfoQuery(), cancellationToken);
 
         return Ok(userInfo);
+    }
+
+    [HttpGet("users")]
+    public async Task<ActionResult<PagedResponse<UserSummaryResponse>>> DiscoverUsers([FromQuery] DiscoverUsersRequest request, CancellationToken cancellationToken)
+    {
+        var query = new DiscoverUsersQuery(
+            request.UniversityId,
+            request.FieldOfStudyId,
+            request.DegreeLevel,
+            request.Interest,
+            request.Search,
+            request.Page,
+            request.PageSize);
+
+        var response = await sender.Send(query, cancellationToken);
+
+        return Ok(response);
     }
 
     [HttpGet("users/{id:guid}")]
