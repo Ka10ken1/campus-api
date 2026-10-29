@@ -1,3 +1,4 @@
+using CampusApi.Api.Features.Users.DeactivateAccount;
 using CampusApi.Api.Features.Users.DeleteAccount;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Api.Features.Users.GetUserInfo;
@@ -56,6 +57,14 @@ public class UsersController(
         var response = await sender.Send(command, cancellationToken);
 
         return Ok(response);
+    }
+
+    [HttpPost("users/me/deactivate")]
+    public async Task<IActionResult> DeactivateAccount(CancellationToken cancellationToken)
+    {
+        await sender.Send(new DeactivateAccountCommand(), cancellationToken);
+
+        return NoContent();
     }
 
     [HttpDelete("users/me")]

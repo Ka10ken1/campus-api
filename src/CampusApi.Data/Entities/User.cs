@@ -14,6 +14,7 @@ public class User
     public ProfileVisibility ProfileVisibility { get; set; }
     public MessagePermission MessagePermission { get; set; }
     public bool IsDeactivated { get; set; }
+    public DateTimeOffset? DeletedOn { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = [];

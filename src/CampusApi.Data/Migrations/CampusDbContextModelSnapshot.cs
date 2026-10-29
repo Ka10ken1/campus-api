@@ -444,6 +444,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("DeletedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_on");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(320)
@@ -486,7 +490,8 @@ namespace CampusApi.Data.Migrations
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
-                        .HasDatabaseName("ix_university_emails_normalized_email");
+                        .HasDatabaseName("ix_university_emails_normalized_email")
+                        .HasFilter("deleted_on IS NULL");
 
                     b.HasIndex("UniversityId")
                         .HasDatabaseName("ix_university_emails_university_id");
@@ -520,6 +525,10 @@ namespace CampusApi.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_on");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()

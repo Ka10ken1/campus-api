@@ -21,16 +21,26 @@ public class DeleteAccountHandler(
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        var deactivated = await dbContext.Users
+        var deleted = await dbContext.Users
             .Where(x => x.Id == userId)
-            .ExecuteUpdateAsync(x => x.SetProperty(u => u.IsDeactivated, true), cancellationToken);
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(u => u.IsDeactivated, true)
+                .SetProperty(u => u.DeletedOn, now), cancellationToken);
 
-        if (deactivated == 0)
+        if (deleted == 0)
         {
             EntityNotFoundException.Throw(nameof(User), userId);
         }
 
-        // Signs the user out of every session.
+        await dbContext.UniversityEmails
+            .Where(x => x.UserId == userId)
+            .ExecuteUpdateAsync(x => x.SetProperty(e => e.DeletedOn, now), cancellationToken);
+
+        // Without its logins, signing in with the same provider account creates a new user.
+        await dbContext.ExternalLogins
+            .Where(x => x.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
         await dbContext.RefreshTokens
             .Where(x => x.UserId == userId && x.RevokedAt == null)
             .ExecuteUpdateAsync(x => x.SetProperty(t => t.RevokedAt, now), cancellationToken);

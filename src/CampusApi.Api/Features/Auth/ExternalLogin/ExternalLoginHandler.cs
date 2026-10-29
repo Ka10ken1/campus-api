@@ -54,13 +54,11 @@ public class ExternalLoginHandler(
         }
         else
         {
-            // Deactivated users are hidden by the query filter.
-            var userActive = await dbContext.Users.AnyAsync(x => x.Id == login.UserId, cancellationToken);
-
-            if (!userActive)
-            {
-                throw new UnauthorizedException("This account has been deleted.");
-            }
+            // Signing in again reactivates a deactivated account.
+            await dbContext.Users
+                .IgnoreQueryFilters()
+                .Where(x => x.Id == login.UserId && x.IsDeactivated && x.DeletedOn == null)
+                .ExecuteUpdateAsync(x => x.SetProperty(u => u.IsDeactivated, false), cancellationToken);
 
             login.LastLoginAt = now;
         }
