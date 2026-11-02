@@ -17,6 +17,7 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<ConversationParticipant> ConversationParticipants { get; set; }
     public DbSet<Message> Messages { get; set; }
     public DbSet<BlockedUser> BlockedUsers { get; set; }
+    public DbSet<ConnectionRequest> ConnectionRequests { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

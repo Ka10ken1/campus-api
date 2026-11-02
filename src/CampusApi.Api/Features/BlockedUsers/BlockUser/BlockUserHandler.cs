@@ -45,6 +45,13 @@ public class BlockUserHandler(
             CreatedAt = timeProvider.GetUtcNow()
         });
 
+        var connectionRequests = await dbContext.ConnectionRequests
+            .Where(x => (x.RequesterId == userId && x.ReceiverId == command.UserId)
+                        || (x.RequesterId == command.UserId && x.ReceiverId == userId))
+            .ToListAsync(cancellationToken);
+
+        dbContext.ConnectionRequests.RemoveRange(connectionRequests);
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;
