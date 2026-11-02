@@ -5,6 +5,7 @@ using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
+using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.SendMessage;
@@ -45,12 +46,11 @@ public class SendMessageHandler(
             .Select(x => x.UserId)
             .ToListAsync(cancellationToken);
 
-        foreach (var recipientId in recipientIds)
+        if (participant.Conversation!.Type == ConversationType.Direct
+            && recipientIds is [var recipientId]
+            && !await messagingPolicy.CanMessageAsync(userId, recipientId, cancellationToken))
         {
-            if (!await messagingPolicy.CanMessageAsync(userId, recipientId, cancellationToken))
-            {
-                throw new ForbiddenException("This user doesn't accept messages from you.");
-            }
+            throw new ForbiddenException("This user doesn't accept messages from you.");
         }
 
         var now = timeProvider.GetUtcNow();

@@ -15,5 +15,10 @@ public class ChatNotifier(IHubContext<ChatHub, IChatClient> hubContext) : IChatN
         return hubContext.Clients.Users(ToUserIds(participantIds)).ConversationRead(readEvent);
     }
 
+    public Task GroupChangedAsync(IEnumerable<Guid> userIds, Guid conversationId)
+    {
+        return hubContext.Clients.Users(ToUserIds(userIds)).GroupChanged(conversationId);
+    }
+
     private static List<string> ToUserIds(IEnumerable<Guid> participantIds) => participantIds.Select(x => x.ToString()).ToList();
 }
