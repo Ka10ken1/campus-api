@@ -2,6 +2,7 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Data;
+using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.GetConversations;
@@ -18,13 +19,18 @@ public class GetConversationsHandler(
         // Filters are ignored so chats with deactivated users still show, marked as deactivated.
         return await dbContext.ConversationParticipants
             .IgnoreQueryFilters()
-            .Where(x => x.UserId == userId && x.Conversation!.LastMessageAt != null)
-            .OrderByDescending(x => x.Conversation!.LastMessageAt)
+            .Where(x => x.UserId == userId
+                && (x.Conversation!.LastMessageAt != null || x.Conversation.Type == ConversationType.Group))
+            .OrderByDescending(x => x.Conversation!.LastMessageAt ?? x.Conversation.CreatedAt)
             .Select(x => new ConversationResponse
             {
                 Id = x.ConversationId,
-                OtherUser = x.Conversation!.Participants
-                    .Where(p => p.UserId != userId)
+                Type = x.Conversation!.Type,
+                Name = x.Conversation.Name,
+                Description = x.Conversation.Description,
+                MemberCount = x.Conversation.Participants.Count,
+                OtherUser = x.Conversation.Participants
+                    .Where(p => p.UserId != userId && x.Conversation.Type == ConversationType.Direct)
                     .Select(p => new ConversationUserResponse
                     {
                         Id = p.UserId,
@@ -32,7 +38,7 @@ public class GetConversationsHandler(
                         AvatarUrl = p.User.AvatarUrl,
                         IsDeactivated = p.User.IsDeactivated
                     })
-                    .FirstOrDefault()!,
+                    .FirstOrDefault(),
                 LastMessage = x.Conversation.Messages
                     .OrderByDescending(m => m.CreatedAt)
                     .ThenByDescending(m => m.Id)

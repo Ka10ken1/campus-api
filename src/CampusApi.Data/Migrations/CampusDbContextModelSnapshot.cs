@@ -110,14 +110,42 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
                     b.Property<DateTimeOffset?>("LastMessageAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_message_at");
 
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Direct")
+                        .HasColumnName("type");
+
                     b.HasKey("Id")
                         .HasName("pk_conversations");
 
-                    b.ToTable("conversations", (string)null);
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_conversations_created_by_id");
+
+                    b.ToTable("conversations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conversations_group_has_name", "type <> 'Group' OR name IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.ConversationParticipant", b =>
@@ -137,6 +165,14 @@ namespace CampusApi.Data.Migrations
                     b.Property<DateTimeOffset?>("LastReadAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_read_at");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Member")
+                        .HasColumnName("role");
 
                     b.HasKey("ConversationId", "UserId")
                         .HasName("pk_conversation_participants");
@@ -777,6 +813,17 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("Receiver");
 
                     b.Navigation("Requester");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Conversation", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversations_users_created_by_id");
+
+                    b.Navigation("CreatedBy");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.ConversationParticipant", b =>

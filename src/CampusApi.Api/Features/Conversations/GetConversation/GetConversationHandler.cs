@@ -3,6 +3,7 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Data;
+using CampusApi.Data.Enums;
 using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,8 +25,12 @@ public class GetConversationHandler(
             .Select(x => new ConversationResponse
             {
                 Id = x.ConversationId,
-                OtherUser = x.Conversation!.Participants
-                    .Where(p => p.UserId != userId)
+                Type = x.Conversation!.Type,
+                Name = x.Conversation.Name,
+                Description = x.Conversation.Description,
+                MemberCount = x.Conversation.Participants.Count,
+                OtherUser = x.Conversation.Participants
+                    .Where(p => p.UserId != userId && x.Conversation.Type == ConversationType.Direct)
                     .Select(p => new ConversationUserResponse
                     {
                         Id = p.UserId,
@@ -33,7 +38,7 @@ public class GetConversationHandler(
                         AvatarUrl = p.User.AvatarUrl,
                         IsDeactivated = p.User.IsDeactivated
                     })
-                    .FirstOrDefault()!,
+                    .FirstOrDefault(),
                 LastMessage = x.Conversation.Messages
                     .OrderByDescending(m => m.CreatedAt)
                     .ThenByDescending(m => m.Id)
