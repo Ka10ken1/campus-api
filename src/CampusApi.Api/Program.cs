@@ -6,6 +6,7 @@ using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
+using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Api.Features.UniversityEmails;
@@ -97,6 +98,7 @@ builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IUserIdProvider, SubjectUserIdProvider>();
 builder.Services.AddScoped<IChatNotifier, ChatNotifier>();
+builder.Services.AddScoped<IConnectionNotifier, ConnectionNotifier>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

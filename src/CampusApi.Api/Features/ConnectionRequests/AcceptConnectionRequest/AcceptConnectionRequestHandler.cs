@@ -1,6 +1,8 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.ConnectionRequests.Dtos;
+using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
 using CampusApi.Data.Enums;
@@ -12,7 +14,8 @@ namespace CampusApi.Api.Features.ConnectionRequests.AcceptConnectionRequest;
 public class AcceptConnectionRequestHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
-    ICurrentUser currentUser
+    ICurrentUser currentUser,
+    IConnectionNotifier connectionNotifier
 ) : ICommandHandler<AcceptConnectionRequestCommand, Unit>
 {
     public async Task<Unit> Handle(AcceptConnectionRequestCommand command, CancellationToken cancellationToken)
@@ -33,6 +36,12 @@ public class AcceptConnectionRequestHandler(
         request.RespondedAt = timeProvider.GetUtcNow();
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await connectionNotifier.RequestAcceptedAsync(request.RequesterId, new ConnectionRequestEvent
+        {
+            RequestId = request.Id,
+            UserId = userId
+        });
 
         return Unit.Value;
     }

@@ -1,6 +1,8 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.ConnectionRequests.Dtos;
+using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
 using CampusApi.Data.Enums;
@@ -11,7 +13,8 @@ namespace CampusApi.Api.Features.ConnectionRequests.SendConnectionRequest;
 public class SendConnectionRequestHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
-    ICurrentUser currentUser
+    ICurrentUser currentUser,
+    IConnectionNotifier connectionNotifier
 ) : ICommandHandler<SendConnectionRequestCommand, Guid>
 {
     private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(30);
@@ -80,6 +83,8 @@ public class SendConnectionRequestHandler(
 
             await dbContext.SaveChangesAsync(cancellationToken);
 
+            await NotifyAsync(outgoing.Id, userId, receiverId);
+
             return outgoing.Id;
         }
 
@@ -96,6 +101,17 @@ public class SendConnectionRequestHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        await NotifyAsync(request.Id, userId, receiverId);
+
         return request.Id;
+    }
+
+    private Task NotifyAsync(Guid requestId, Guid requesterId, Guid receiverId)
+    {
+        return connectionNotifier.RequestReceivedAsync(receiverId, new ConnectionRequestEvent
+        {
+            RequestId = requestId,
+            UserId = requesterId
+        });
     }
 }

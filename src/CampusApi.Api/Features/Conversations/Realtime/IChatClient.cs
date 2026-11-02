@@ -1,3 +1,4 @@
+using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.Conversations.Dtos;
 
 namespace CampusApi.Api.Features.Conversations.Realtime;
@@ -7,4 +8,6 @@ public interface IChatClient
 {
     Task MessageReceived(MessageResponse message);
     Task ConversationRead(ConversationReadEvent readEvent);
+    Task ConnectionRequestReceived(ConnectionRequestEvent requestEvent);
+    Task ConnectionRequestAccepted(ConnectionRequestEvent requestEvent);
 }
