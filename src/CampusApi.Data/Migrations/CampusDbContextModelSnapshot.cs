@@ -51,6 +51,54 @@ namespace CampusApi.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.ConnectionRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ReceiverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receiver_id");
+
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requester_id");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("responded_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_connection_requests");
+
+                    b.HasIndex("ReceiverId", "Status")
+                        .HasDatabaseName("ix_connection_requests_receiver_id_status");
+
+                    b.HasIndex("RequesterId", "ReceiverId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_connection_requests_requester_id_receiver_id");
+
+                    b.HasIndex("RequesterId", "Status")
+                        .HasDatabaseName("ix_connection_requests_requester_id_status");
+
+                    b.ToTable("connection_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_connection_requests_not_self", "requester_id <> receiver_id");
+                        });
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -708,6 +756,27 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("Blocked");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ConnectionRequest", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.User", "Receiver")
+                        .WithMany()
+                        .HasForeignKey("ReceiverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_connection_requests_users_receiver_id");
+
+                    b.HasOne("CampusApi.Data.Entities.User", "Requester")
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_connection_requests_users_requester_id");
+
+                    b.Navigation("Receiver");
+
+                    b.Navigation("Requester");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.ConversationParticipant", b =>

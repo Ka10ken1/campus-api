@@ -1,3 +1,4 @@
+using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.Enrollments.Dtos;
 
 namespace CampusApi.Api.Features.Users.Dtos;
@@ -14,4 +15,5 @@ public record UserProfileResponse
     public EnrollmentResponse? CurrentEnrollment { get; init; }
     public required bool IsBlocked { get; init; }
     public required bool CanMessage { get; init; }
+    public ProfileConnectionResponse? Connection { get; init; }
 }

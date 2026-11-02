@@ -22,6 +22,16 @@ public class MessagingPolicy(CampusDbContext dbContext) : IMessagingPolicy
             return false;
         }
 
+        var connected = await dbContext.ConnectionRequests
+            .AnyAsync(x => x.Status == ConnectionRequestStatus.Accepted
+                && ((x.RequesterId == senderId && x.ReceiverId == recipientId)
+                    || (x.RequesterId == recipientId && x.ReceiverId == senderId)), cancellationToken);
+
+        if (connected)
+        {
+            return true;
+        }
+
         var permission = await dbContext.Users
             .Where(x => x.Id == recipientId)
             .Select(x => (MessagePermission?)x.MessagePermission)

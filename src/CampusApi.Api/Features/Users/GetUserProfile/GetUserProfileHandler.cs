@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Enrollments.Dtos;
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
@@ -87,6 +88,18 @@ public class GetUserProfileHandler(
         var isBlocked = await dbContext.BlockedUsers
             .AnyAsync(x => x.UserId == viewerId && x.BlockedUserId == user.Id, cancellationToken);
 
+        var connection = await dbContext.ConnectionRequests
+            .Where(x => (x.Status == ConnectionRequestStatus.Pending || x.Status == ConnectionRequestStatus.Accepted)
+                        && ((x.RequesterId == viewerId && x.ReceiverId == user.Id)
+                            || (x.RequesterId == user.Id && x.ReceiverId == viewerId)))
+            .Select(x => new ProfileConnectionResponse
+            {
+                RequestId = x.Id,
+                Status = x.Status,
+                Direction = x.RequesterId == viewerId ? ConnectionRequestDirection.Outgoing : ConnectionRequestDirection.Incoming
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
         return new UserProfileResponse
         {
             Id = user.Id,
@@ -97,7 +110,8 @@ public class GetUserProfileHandler(
             IsStudent = user.IsStudent,
             CurrentEnrollment = currentEnrollment,
             IsBlocked = isBlocked,
-            CanMessage = !isSelf && await messagingPolicy.CanMessageAsync(viewerId, user.Id, cancellationToken)
+            CanMessage = !isSelf && await messagingPolicy.CanMessageAsync(viewerId, user.Id, cancellationToken),
+            Connection = connection
         };
     }
 

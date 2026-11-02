@@ -1,0 +1,101 @@
+using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Security;
+using CampusApi.Data;
+using CampusApi.Data.Entities;
+using CampusApi.Data.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusApi.Api.Features.ConnectionRequests.SendConnectionRequest;
+
+public class SendConnectionRequestHandler(
+    CampusDbContext dbContext,
+    TimeProvider timeProvider,
+    ICurrentUser currentUser
+) : ICommandHandler<SendConnectionRequestCommand, Guid>
+{
+    private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(30);
+
+    public async Task<Guid> Handle(SendConnectionRequestCommand command, CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId;
+        var receiverId = command.ReceiverId;
+        var now = timeProvider.GetUtcNow();
+
+        if (receiverId == userId)
+        {
+            throw new BadRequestException("You can't send a connection request to yourself.");
+        }
+
+        var receiverExists = await dbContext.Users.AnyAsync(x => x.Id == receiverId, cancellationToken);
+
+        if (!receiverExists)
+        {
+            EntityNotFoundException.Throw(nameof(User), receiverId);
+        }
+
+        var isBlocked = await dbContext.BlockedUsers.AnyAsync(
+            x => (x.UserId == userId && x.BlockedUserId == receiverId)
+                 || (x.UserId == receiverId && x.BlockedUserId == userId),
+            cancellationToken);
+
+        if (isBlocked)
+        {
+            throw new ForbiddenException("You can't send a connection request to this user.");
+        }
+
+        var existing = await dbContext.ConnectionRequests
+            .Where(x => (x.RequesterId == userId && x.ReceiverId == receiverId)
+                        || (x.RequesterId == receiverId && x.ReceiverId == userId))
+            .ToListAsync(cancellationToken);
+
+        var incoming = existing.FirstOrDefault(x => x.RequesterId == receiverId);
+        var outgoing = existing.FirstOrDefault(x => x.RequesterId == userId);
+
+        if (incoming?.Status == ConnectionRequestStatus.Accepted || outgoing?.Status == ConnectionRequestStatus.Accepted)
+        {
+            throw new ConflictException("You are already connected with this user.");
+        }
+
+        if (incoming?.Status == ConnectionRequestStatus.Pending)
+        {
+            throw new ConflictException("This user has already sent you a connection request.");
+        }
+
+        if (outgoing is not null)
+        {
+            if (outgoing.Status == ConnectionRequestStatus.Pending)
+            {
+                throw new ConflictException("A connection request to this user is already pending.");
+            }
+
+            if (outgoing.Status == ConnectionRequestStatus.Declined && outgoing.RespondedAt + ResendCooldown > now)
+            {
+                throw new ConflictException("You can't send another request to this user yet.");
+            }
+
+            outgoing.Status = ConnectionRequestStatus.Pending;
+            outgoing.CreatedAt = now;
+            outgoing.RespondedAt = null;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            return outgoing.Id;
+        }
+
+        var request = new ConnectionRequest
+        {
+            Id = Guid.NewGuid(),
+            RequesterId = userId,
+            ReceiverId = receiverId,
+            Status = ConnectionRequestStatus.Pending,
+            CreatedAt = now
+        };
+
+        dbContext.ConnectionRequests.Add(request);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return request.Id;
+    }
+}
