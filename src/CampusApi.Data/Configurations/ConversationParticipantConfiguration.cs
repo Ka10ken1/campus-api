@@ -1,4 +1,5 @@
 using CampusApi.Data.Entities;
+using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,6 +12,8 @@ public class ConversationParticipantConfiguration : IEntityTypeConfiguration<Con
         builder.ToTable("conversation_participants");
 
         builder.HasKey(x => new { x.ConversationId, x.UserId });
+
+        builder.Property(x => x.Role).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ParticipantRole.Member);
 
         builder.HasIndex(x => x.UserId);
 

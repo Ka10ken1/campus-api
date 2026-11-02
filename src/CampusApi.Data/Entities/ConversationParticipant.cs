@@ -1,3 +1,5 @@
+using CampusApi.Data.Enums;
+
 namespace CampusApi.Data.Entities;
 
 public class ConversationParticipant
@@ -7,6 +9,8 @@ public class ConversationParticipant
 
     public Guid UserId { get; set; }
     public User? User { get; set; }
+
+    public ParticipantRole Role { get; set; }
 
     public DateTimeOffset JoinedAt { get; set; }
     public DateTimeOffset? LastReadAt { get; set; }

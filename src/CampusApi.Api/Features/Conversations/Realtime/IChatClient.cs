@@ -8,6 +8,7 @@ public interface IChatClient
 {
     Task MessageReceived(MessageResponse message);
     Task ConversationRead(ConversationReadEvent readEvent);
+    Task GroupChanged(Guid conversationId);
     Task ConnectionRequestReceived(ConnectionRequestEvent requestEvent);
     Task ConnectionRequestAccepted(ConnectionRequestEvent requestEvent);
 }

@@ -3,6 +3,7 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
+using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.StartConversation;
@@ -31,7 +32,8 @@ public class StartConversationHandler(
         }
 
         var existingId = await dbContext.Conversations
-            .Where(x => x.Participants.Count == 2
+            .Where(x => x.Type == ConversationType.Direct
+                && x.Participants.Count == 2
                 && x.Participants.Any(p => p.UserId == userId)
                 && x.Participants.Any(p => p.UserId == command.UserId))
             .Select(x => (Guid?)x.Id)
