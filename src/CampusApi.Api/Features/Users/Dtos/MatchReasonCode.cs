@@ -8,5 +8,8 @@ public enum MatchReasonCode
     SimilarStartYear,
     SameUniversity,
     NearbyUniversity,
-    SharedInterests
+    SharedInterests,
+    SkillSwap,
+    CanTeachYou,
+    WantsToLearnFromYou
 }

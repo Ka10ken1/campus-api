@@ -7,4 +7,6 @@ public record UpdateProfileCommand(
     string DisplayName,
     string? Bio,
     string? AvatarUrl,
-    List<string>? Interests) : ICommand<Unit>;
+    List<string>? Interests,
+    List<string>? CanTeach,
+    List<string>? WantsToLearn) : ICommand<Unit>;

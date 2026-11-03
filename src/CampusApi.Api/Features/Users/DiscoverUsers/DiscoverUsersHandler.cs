@@ -28,6 +28,11 @@ public class DiscoverUsersHandler(
     private const int NearbyUniversityPoints = 10;
     private const int InterestPoints = 5;
     private const int MaxInterestPoints = 20;
+    private const int TheyTeachPoints = 15;
+    private const int MaxTheyTeachPoints = 30;
+    private const int YouTeachPoints = 10;
+    private const int MaxYouTeachPoints = 20;
+    private const int SkillSwapPoints = 15;
     private const double NearbyMeters = 5000;
 
     public async Task<PagedResponse<UserSummaryResponse>> Handle(DiscoverUsersQuery query, CancellationToken cancellationToken)
@@ -49,6 +54,8 @@ public class DiscoverUsersHandler(
             .Select(x => new
             {
                 x.Interests,
+                TeachSkillIds = x.Skills.Where(s => s.Kind == SkillKind.Teach).Select(s => s.SkillId).ToList(),
+                LearnSkillIds = x.Skills.Where(s => s.Kind == SkillKind.Learn).Select(s => s.SkillId).ToList(),
                 Enrollment = x.Enrollments
                     .Where(e => e.EndedAt == null)
                     .Select(e => new
@@ -72,6 +79,8 @@ public class DiscoverUsersHandler(
         var viewerStartYear = viewer.Enrollment?.StartYear ?? 0;
         Point? viewerLocation = viewer.Enrollment?.Location;
         var viewerInterests = viewer.Interests.Select(x => x.ToLowerInvariant()).ToList();
+        var viewerTeachIds = viewer.TeachSkillIds;
+        var viewerLearnIds = viewer.LearnSkillIds;
 
         var enrollments = dbContext.Enrollments
             .Where(x => x.EndedAt == null
@@ -140,7 +149,9 @@ public class DiscoverUsersHandler(
                 DistanceMeters = viewerLocation == null
                     ? (double?)null
                     : x.University.Location.Distance(viewerLocation),
-                SharedInterestCount = x.User.Interests.Count(i => viewerInterests.Contains(i.ToLower()))
+                SharedInterestCount = x.User.Interests.Count(i => viewerInterests.Contains(i.ToLower())),
+                TheyTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Teach && viewerLearnIds.Contains(s.SkillId)),
+                YouTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Learn && viewerTeachIds.Contains(s.SkillId))
             })
             .Select(x => new
             {
@@ -151,6 +162,9 @@ public class DiscoverUsersHandler(
                     + (x.SameUniversity ? SameUniversityPoints : 0)
                     + (!x.SameUniversity && x.DistanceMeters <= NearbyMeters ? NearbyUniversityPoints : 0)
                     + Math.Min(x.SharedInterestCount * InterestPoints, MaxInterestPoints)
+                    + Math.Min(x.TheyTeachCount * TheyTeachPoints, MaxTheyTeachPoints)
+                    + Math.Min(x.YouTeachCount * YouTeachPoints, MaxYouTeachPoints)
+                    + (x.TheyTeachCount > 0 && x.YouTeachCount > 0 ? SkillSwapPoints : 0)
             })
             .OrderByDescending(x => x.Score)
             .ThenByDescending(x => x.Row.CreatedAt)
@@ -159,12 +173,42 @@ public class DiscoverUsersHandler(
             .Take(query.PageSize + 1)
             .ToListAsync(cancellationToken);
 
-        var items = rows
-            .Take(query.PageSize)
+        var pageRows = rows.Take(query.PageSize).ToList();
+        var pageUserIds = pageRows.Select(x => x.Row.UserId).ToList();
+
+        var skillMatches = pageUserIds.Count == 0 || (viewerTeachIds.Count == 0 && viewerLearnIds.Count == 0)
+            ? []
+            : await dbContext.UserSkills
+                .Where(x => pageUserIds.Contains(x.UserId)
+                    && ((x.Kind == SkillKind.Teach && viewerLearnIds.Contains(x.SkillId))
+                        || (x.Kind == SkillKind.Learn && viewerTeachIds.Contains(x.SkillId))))
+                .OrderBy(x => x.Skill!.Name)
+                .Select(x => new { x.UserId, x.Kind, x.Skill!.Name })
+                .ToListAsync(cancellationToken);
+
+        var skillMatchesByUser = skillMatches.ToLookup(x => x.UserId);
+
+        var items = pageRows
             .Select(x =>
             {
                 var row = x.Row;
                 var reasons = new List<MatchReason>();
+
+                var theyTeach = skillMatchesByUser[row.UserId].Where(m => m.Kind == SkillKind.Teach).Select(m => m.Name).ToList();
+                var youTeach = skillMatchesByUser[row.UserId].Where(m => m.Kind == SkillKind.Learn).Select(m => m.Name).ToList();
+
+                if (theyTeach.Count > 0 && youTeach.Count > 0)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SkillSwap, Value = theyTeach[0] });
+                }
+                else if (theyTeach.Count > 0)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.CanTeachYou, Value = theyTeach[0] });
+                }
+                else if (youTeach.Count > 0)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.WantsToLearnFromYou, Value = youTeach[0] });
+                }
 
                 if (row.SameFieldOfStudy)
                 {

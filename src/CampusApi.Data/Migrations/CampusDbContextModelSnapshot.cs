@@ -453,6 +453,35 @@ namespace CampusApi.Data.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.Skill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("normalized_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_skills");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_skills_normalized_name");
+
+                    b.ToTable("skills", (string)null);
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.University", b =>
                 {
                     b.Property<Guid>("Id")
@@ -774,6 +803,30 @@ namespace CampusApi.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.UserSkill", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skill_id");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.HasKey("UserId", "SkillId", "Kind")
+                        .HasName("pk_user_skills");
+
+                    b.HasIndex("SkillId", "Kind")
+                        .HasDatabaseName("ix_user_skills_skill_id_kind");
+
+                    b.ToTable("user_skills", (string)null);
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.BlockedUser", b =>
                 {
                     b.HasOne("CampusApi.Data.Entities.User", "Blocked")
@@ -965,6 +1018,27 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.UserSkill", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Skill", "Skill")
+                        .WithMany("UserSkills")
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_skills_skills_skill_id");
+
+                    b.HasOne("CampusApi.Data.Entities.User", "User")
+                        .WithMany("Skills")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_skills_users_user_id");
+
+                    b.Navigation("Skill");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Conversation", b =>
                 {
                     b.Navigation("Messages");
@@ -975,6 +1049,11 @@ namespace CampusApi.Data.Migrations
             modelBuilder.Entity("CampusApi.Data.Entities.FieldOfStudy", b =>
                 {
                     b.Navigation("Enrollments");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Skill", b =>
+                {
+                    b.Navigation("UserSkills");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.University", b =>
@@ -1000,6 +1079,8 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("ExternalLogins");
 
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("Skills");
 
                     b.Navigation("UniversityEmails");
                 });

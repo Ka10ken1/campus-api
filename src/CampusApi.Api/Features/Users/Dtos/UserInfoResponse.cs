@@ -11,6 +11,8 @@ public record UserInfoResponse
     public string? AvatarUrl { get; init; }
     public string? Bio { get; init; }
     public required List<string> Interests { get; init; }
+    public required List<string> CanTeach { get; init; }
+    public required List<string> WantsToLearn { get; init; }
     public required PrivacySettingsResponse Privacy { get; init; }
     public required bool IsStudent { get; init; }
     public EnrollmentResponse? CurrentEnrollment { get; init; }
