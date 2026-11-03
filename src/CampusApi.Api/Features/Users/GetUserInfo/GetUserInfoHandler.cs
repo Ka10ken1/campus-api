@@ -7,6 +7,7 @@ using CampusApi.Api.Features.Universities.Dtos;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities;
+using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Users.GetUserInfo;
@@ -31,6 +32,8 @@ public class GetUserInfoHandler(
                 AvatarUrl = x.AvatarUrl,
                 Bio = x.Bio,
                 Interests = x.Interests,
+                CanTeach = x.Skills.Where(s => s.Kind == SkillKind.Teach).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
+                WantsToLearn = x.Skills.Where(s => s.Kind == SkillKind.Learn).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
                 Privacy = new PrivacySettingsResponse
                 {
                     ProfileVisibility = x.ProfileVisibility,
