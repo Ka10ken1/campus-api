@@ -26,7 +26,7 @@ public class UniversityEmailsController(
     [HttpPost("verify")]
     public async Task<ActionResult<UniversityEmailResponse>> VerifyUniversityEmail(VerifyUniversityEmailRequest request, CancellationToken cancellationToken)
     {
-        var response = await sender.Send(new VerifyUniversityEmailCommand(request.Token), cancellationToken);
+        var response = await sender.Send(new VerifyUniversityEmailCommand(request.UniversityEmailId, request.Code), cancellationToken);
 
         return Ok(response);
     }

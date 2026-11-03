@@ -13,8 +13,9 @@ public class UniversityEmail
     public required string Email { get; set; }
     public required string NormalizedEmail { get; set; }
     public DateTimeOffset? VerifiedAt { get; set; }
-    public string? VerificationTokenHash { get; set; }
-    public DateTimeOffset? TokenExpiresAt { get; set; }
+    public string? VerificationCodeHash { get; set; }
+    public DateTimeOffset? CodeExpiresAt { get; set; }
+    public int VerificationAttempts { get; set; }
     public DateTimeOffset? LastSentAt { get; set; }
     public DateTimeOffset? DeletedOn { get; set; }
 

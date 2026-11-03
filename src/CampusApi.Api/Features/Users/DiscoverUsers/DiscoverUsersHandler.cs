@@ -9,6 +9,7 @@ using CampusApi.Data;
 using CampusApi.Data.Entities;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
 
 namespace CampusApi.Api.Features.Users.DiscoverUsers;
 
@@ -18,6 +19,16 @@ public class DiscoverUsersHandler(
 ) : IQueryHandler<DiscoverUsersQuery, PagedResponse<UserSummaryResponse>>
 {
     private const int MaxPageSize = 50;
+
+    private const int FieldOfStudyPoints = 40;
+    private const int DegreeLevelPoints = 15;
+    private const int SameStartYearPoints = 15;
+    private const int SimilarStartYearPoints = 7;
+    private const int SameUniversityPoints = 10;
+    private const int NearbyUniversityPoints = 10;
+    private const int InterestPoints = 5;
+    private const int MaxInterestPoints = 20;
+    private const double NearbyMeters = 5000;
 
     public async Task<PagedResponse<UserSummaryResponse>> Handle(DiscoverUsersQuery query, CancellationToken cancellationToken)
     {
@@ -40,15 +51,26 @@ public class DiscoverUsersHandler(
                 x.Interests,
                 Enrollment = x.Enrollments
                     .Where(e => e.EndedAt == null)
-                    .Select(e => new { e.UniversityId, e.FieldOfStudyId })
+                    .Select(e => new
+                    {
+                        e.UniversityId,
+                        e.FieldOfStudyId,
+                        e.DegreeLevel,
+                        e.StartYear,
+                        e.University!.Location
+                    })
                     .FirstOrDefault()
             })
             .SingleOrDefaultAsync(cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(viewer, nameof(User), viewerId);
 
+        var hasEnrollment = viewer.Enrollment is not null;
         var viewerUniversityId = viewer.Enrollment?.UniversityId;
         var viewerFieldOfStudyId = viewer.Enrollment?.FieldOfStudyId;
+        var viewerDegreeLevel = viewer.Enrollment?.DegreeLevel ?? DegreeLevel.Bachelor;
+        var viewerStartYear = viewer.Enrollment?.StartYear ?? 0;
+        Point? viewerLocation = viewer.Enrollment?.Location;
         var viewerInterests = viewer.Interests.Select(x => x.ToLowerInvariant()).ToList();
 
         var enrollments = dbContext.Enrollments
@@ -108,33 +130,91 @@ public class DiscoverUsersHandler(
                     Name = x.FieldOfStudy!.Name
                 },
                 x.DegreeLevel,
+                x.StartYear,
                 SameUniversity = x.UniversityId == viewerUniversityId,
-                SameFieldOfStudy = x.FieldOfStudyId == viewerFieldOfStudyId,
+                SameFieldOfStudy = hasEnrollment && x.FieldOfStudyId == viewerFieldOfStudyId,
+                SameDegreeLevel = hasEnrollment && x.DegreeLevel == viewerDegreeLevel,
+                SameStartYear = hasEnrollment && x.StartYear == viewerStartYear,
+                SimilarStartYear = hasEnrollment
+                    && (x.StartYear == viewerStartYear + 1 || x.StartYear == viewerStartYear - 1),
+                DistanceMeters = viewerLocation == null
+                    ? (double?)null
+                    : x.University.Location.Distance(viewerLocation),
                 SharedInterestCount = x.User.Interests.Count(i => viewerInterests.Contains(i.ToLower()))
             })
-            .OrderByDescending(x => x.SameUniversity && x.SameFieldOfStudy)
-            .ThenByDescending(x => x.SameUniversity)
-            .ThenByDescending(x => x.SameFieldOfStudy)
-            .ThenByDescending(x => x.SharedInterestCount)
-            .ThenByDescending(x => x.CreatedAt)
-            .ThenBy(x => x.UserId)
+            .Select(x => new
+            {
+                Row = x,
+                Score = (x.SameFieldOfStudy ? FieldOfStudyPoints : 0)
+                    + (x.SameDegreeLevel ? DegreeLevelPoints : 0)
+                    + (x.SameStartYear ? SameStartYearPoints : x.SimilarStartYear ? SimilarStartYearPoints : 0)
+                    + (x.SameUniversity ? SameUniversityPoints : 0)
+                    + (!x.SameUniversity && x.DistanceMeters <= NearbyMeters ? NearbyUniversityPoints : 0)
+                    + Math.Min(x.SharedInterestCount * InterestPoints, MaxInterestPoints)
+            })
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.Row.CreatedAt)
+            .ThenBy(x => x.Row.UserId)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize + 1)
             .ToListAsync(cancellationToken);
 
         var items = rows
             .Take(query.PageSize)
-            .Select(x => new UserSummaryResponse
+            .Select(x =>
             {
-                Id = x.UserId,
-                DisplayName = x.DisplayName,
-                AvatarUrl = x.AvatarUrl,
-                University = x.University,
-                FieldOfStudy = x.FieldOfStudy,
-                DegreeLevel = x.DegreeLevel,
-                SharedInterests = x.Interests
-                    .Where(i => viewerInterests.Contains(i.ToLowerInvariant()))
-                    .ToList()
+                var row = x.Row;
+                var reasons = new List<MatchReason>();
+
+                if (row.SameFieldOfStudy)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SameFieldOfStudy, Value = row.FieldOfStudy.Name });
+                }
+
+                if (row.SameDegreeLevel)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SameDegreeLevel, Value = row.DegreeLevel.ToString() });
+                }
+
+                if (row.SameStartYear)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SameStartYear, Value = row.StartYear.ToString() });
+                }
+                else if (row.SimilarStartYear)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SimilarStartYear, Value = row.StartYear.ToString() });
+                }
+
+                if (row.SameUniversity)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SameUniversity, Value = row.University.Name });
+                }
+                else if (row.DistanceMeters <= NearbyMeters)
+                {
+                    var kilometers = Math.Max(1, (int)Math.Round(row.DistanceMeters!.Value / 1000));
+
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.NearbyUniversity, Value = kilometers.ToString() });
+                }
+
+                if (row.SharedInterestCount > 0)
+                {
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SharedInterests, Value = row.SharedInterestCount.ToString() });
+                }
+
+                return new UserSummaryResponse
+                {
+                    Id = row.UserId,
+                    DisplayName = row.DisplayName,
+                    AvatarUrl = row.AvatarUrl,
+                    University = row.University,
+                    FieldOfStudy = row.FieldOfStudy,
+                    DegreeLevel = row.DegreeLevel,
+                    SharedInterests = row.Interests
+                        .Where(i => viewerInterests.Contains(i.ToLowerInvariant()))
+                        .ToList(),
+                    MatchScore = x.Score,
+                    MatchReasons = reasons
+                };
             })
             .ToList();
 

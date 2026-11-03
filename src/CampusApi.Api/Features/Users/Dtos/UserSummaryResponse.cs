@@ -13,4 +13,6 @@ public record UserSummaryResponse
     public required FieldOfStudyResponse FieldOfStudy { get; init; }
     public required DegreeLevel DegreeLevel { get; init; }
     public required List<string> SharedInterests { get; init; }
+    public required int MatchScore { get; init; }
+    public required List<MatchReason> MatchReasons { get; init; }
 }

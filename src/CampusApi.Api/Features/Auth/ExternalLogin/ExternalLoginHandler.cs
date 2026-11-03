@@ -33,6 +33,11 @@ public class ExternalLoginHandler(
             throw new UnauthorizedException("Invalid external token.");
         }
 
+        if (string.IsNullOrWhiteSpace(identity.Email) || !identity.EmailVerified)
+        {
+            throw new UnauthorizedException("Email not verified.");
+        }
+
         var now = timeProvider.GetUtcNow();
 
         var login = await dbContext.ExternalLogins
