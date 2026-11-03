@@ -639,6 +639,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("CodeExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_expires_at");
+
                     b.Property<DateTimeOffset?>("DeletedOn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_on");
@@ -659,10 +663,6 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("character varying(320)")
                         .HasColumnName("normalized_email");
 
-                    b.Property<DateTimeOffset?>("TokenExpiresAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("token_expires_at");
-
                     b.Property<Guid>("UniversityId")
                         .HasColumnType("uuid")
                         .HasColumnName("university_id");
@@ -671,10 +671,14 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.Property<string>("VerificationTokenHash")
+                    b.Property<int>("VerificationAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("verification_attempts");
+
+                    b.Property<string>("VerificationCodeHash")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
-                        .HasColumnName("verification_token_hash");
+                        .HasColumnName("verification_code_hash");
 
                     b.Property<DateTimeOffset?>("VerifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -693,9 +697,6 @@ namespace CampusApi.Data.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_university_emails_user_id");
-
-                    b.HasIndex("VerificationTokenHash")
-                        .HasDatabaseName("ix_university_emails_verification_token_hash");
 
                     b.ToTable("university_emails", (string)null);
                 });

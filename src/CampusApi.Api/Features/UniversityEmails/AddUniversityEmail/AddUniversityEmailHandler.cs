@@ -73,21 +73,20 @@ public class AddUniversityEmailHandler(
             }
         }
 
-        var rawToken = TokenHasher.Generate();
+        var code = VerificationCode.Generate();
 
-        universityEmail.VerificationTokenHash = TokenHasher.Hash(rawToken);
-        universityEmail.TokenExpiresAt = now.AddHours(settings.TokenLifetimeHours);
+        universityEmail.VerificationCodeHash = VerificationCode.Hash(universityEmail.Id, code);
+        universityEmail.CodeExpiresAt = now.AddMinutes(settings.CodeLifetimeMinutes);
+        universityEmail.VerificationAttempts = 0;
         universityEmail.LastSentAt = now;
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        var link = $"{settings.VerificationUrl}?token={rawToken}";
 
         await emailSender.SendAsync(
             universityEmail.Email,
-            "Verify your university email",
-            $"Verify your university email by opening this link: {link}{Environment.NewLine}The link expires in {settings.TokenLifetimeHours} hours.",
+            "Your Campus verification code",
+            $"Your Campus verification code is {code}.{Environment.NewLine}It expires in {settings.CodeLifetimeMinutes} minutes. If you didn't request it, you can ignore this email.",
             cancellationToken);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return new UniversityEmailResponse
         {
