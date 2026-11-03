@@ -59,7 +59,22 @@ else
 }
 
 builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSection("UniversityEmail"));
-builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
+
+var emailSection = builder.Configuration.GetSection("Email");
+var emailOptions = emailSection.Get<EmailOptions>() ?? new EmailOptions();
+
+if (string.IsNullOrWhiteSpace(emailOptions.Host))
+{
+    throw new InvalidOperationException("'Email:Host' is not configured.");
+}
+
+if (string.IsNullOrWhiteSpace(emailOptions.FromAddress))
+{
+    throw new InvalidOperationException("'Email:FromAddress' is not configured.");
+}
+
+builder.Services.Configure<EmailOptions>(emailSection);
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
