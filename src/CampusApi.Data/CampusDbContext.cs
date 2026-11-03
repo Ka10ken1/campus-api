@@ -18,6 +18,8 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<Message> Messages { get; set; }
     public DbSet<BlockedUser> BlockedUsers { get; set; }
     public DbSet<ConnectionRequest> ConnectionRequests { get; set; }
+    public DbSet<Skill> Skills { get; set; }
+    public DbSet<UserSkill> UserSkills { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -33,6 +33,8 @@ public class GetUserProfileHandler(
                 x.AvatarUrl,
                 x.Bio,
                 x.Interests,
+                CanTeach = x.Skills.Where(s => s.Kind == SkillKind.Teach).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
+                WantsToLearn = x.Skills.Where(s => s.Kind == SkillKind.Learn).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
                 x.ProfileVisibility,
                 x.MessagePermission,
                 IsStudent = x.UniversityEmails.Any(e => e.VerifiedAt != null)
@@ -107,6 +109,8 @@ public class GetUserProfileHandler(
             AvatarUrl = user.AvatarUrl,
             Bio = user.Bio,
             Interests = user.Interests,
+            CanTeach = user.CanTeach,
+            WantsToLearn = user.WantsToLearn,
             IsStudent = user.IsStudent,
             CurrentEnrollment = currentEnrollment,
             IsBlocked = isBlocked,

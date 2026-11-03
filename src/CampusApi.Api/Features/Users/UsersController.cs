@@ -59,7 +59,9 @@ public class UsersController(
             request.DisplayName,
             request.Bio,
             request.AvatarUrl,
-            request.Interests);
+            request.Interests,
+            request.CanTeach,
+            request.WantsToLearn);
 
         await sender.Send(command, cancellationToken);
 
