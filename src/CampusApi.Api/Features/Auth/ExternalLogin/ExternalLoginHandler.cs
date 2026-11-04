@@ -85,6 +85,7 @@ public class ExternalLoginHandler(
         return new User
         {
             Id = Guid.NewGuid(),
+            MediaStoreId = Guid.NewGuid(),
             DisplayName = displayName,
             Email = identity.Email,
             EmailVerified = identity.EmailVerified,

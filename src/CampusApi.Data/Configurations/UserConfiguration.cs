@@ -30,6 +30,15 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(20)
             .HasDefaultValue(MessagePermission.Everyone);
 
+        builder.Property(x => x.MediaStoreId).HasDefaultValueSql("gen_random_uuid()");
+
+        builder.HasIndex(x => x.MediaStoreId).IsUnique();
+
+        builder.HasOne(x => x.AvatarFile)
+            .WithMany()
+            .HasForeignKey(x => x.AvatarFileId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasQueryFilter(x => !x.IsDeactivated);
 
     }

@@ -18,7 +18,6 @@ public class UpdateProfileHandler(
 {
     private const int DisplayNameMaxLength = 100;
     private const int BioMaxLength = 500;
-    private const int AvatarUrlMaxLength = 2048;
     private const int MaxInterests = 10;
     private const int InterestMaxLength = 40;
     private const int MaxSkills = 10;
@@ -31,7 +30,6 @@ public class UpdateProfileHandler(
     {
         var displayName = NormalizeDisplayName(command.DisplayName);
         var bio = NormalizeBio(command.Bio);
-        var avatarUrl = NormalizeAvatarUrl(command.AvatarUrl);
         var interests = NormalizeInterests(command.Interests);
         var canTeach = command.CanTeach is null ? null : NormalizeSkills(command.CanTeach, "skills you can teach");
         var wantsToLearn = command.WantsToLearn is null ? null : NormalizeSkills(command.WantsToLearn, "skills you want to learn");
@@ -40,7 +38,7 @@ public class UpdateProfileHandler(
         {
             try
             {
-                await Save(displayName, bio, avatarUrl, interests, canTeach, wantsToLearn, cancellationToken);
+                await Save(displayName, bio, interests, canTeach, wantsToLearn, cancellationToken);
 
                 return Unit.Value;
             }
@@ -55,7 +53,6 @@ public class UpdateProfileHandler(
     private async Task Save(
         string displayName,
         string? bio,
-        string? avatarUrl,
         List<string> interests,
         List<SkillInput>? canTeach,
         List<SkillInput>? wantsToLearn,
@@ -80,7 +77,6 @@ public class UpdateProfileHandler(
 
         user.DisplayName = displayName;
         user.Bio = bio;
-        user.AvatarUrl = avatarUrl;
         user.Interests = interests;
 
         if (canTeach is not null)
@@ -176,25 +172,6 @@ public class UpdateProfileHandler(
         }
 
         return bio;
-    }
-
-    private static string? NormalizeAvatarUrl(string? value)
-    {
-        var avatarUrl = value?.Trim();
-
-        if (string.IsNullOrEmpty(avatarUrl))
-        {
-            return null;
-        }
-
-        if (avatarUrl.Length > AvatarUrlMaxLength
-            || !Uri.TryCreate(avatarUrl, UriKind.Absolute, out var uri)
-            || uri.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new BadRequestException("Avatar URL must be a valid https URL.");
-        }
-
-        return avatarUrl;
     }
 
     private static List<string> NormalizeInterests(List<string>? values)

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.FileStorage;
 using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Auth.External;
@@ -75,6 +76,19 @@ if (string.IsNullOrWhiteSpace(emailOptions.FromAddress))
 
 builder.Services.Configure<EmailOptions>(emailSection);
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+
+var fileStorageSection = builder.Configuration.GetSection("FileStorage");
+var fileStorageOptions = fileStorageSection.Get<FileStorageOptions>() ?? new FileStorageOptions();
+
+if (string.IsNullOrWhiteSpace(fileStorageOptions.Endpoint)
+    || string.IsNullOrWhiteSpace(fileStorageOptions.AccessKeyId)
+    || string.IsNullOrWhiteSpace(fileStorageOptions.SecretAccessKey))
+{
+    throw new InvalidOperationException("'FileStorage:Endpoint', 'FileStorage:AccessKeyId' and 'FileStorage:SecretAccessKey' must be configured.");
+}
+
+builder.Services.Configure<FileStorageOptions>(fileStorageSection);
+builder.Services.AddSingleton<IFileStorage, S3FileStorage>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
