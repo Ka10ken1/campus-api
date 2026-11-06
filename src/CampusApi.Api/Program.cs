@@ -1,8 +1,12 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.FileStorage;
 using CampusApi.Api.Common.OpenApi;
+using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
@@ -12,6 +16,7 @@ using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -48,15 +53,7 @@ builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof
 
 builder.Services.Configure<GoogleOptions>(builder.Configuration.GetSection("Google"));
 
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddScoped<GoogleTokenValidator>();
-    builder.Services.AddScoped<IExternalTokenValidator, DevTokenValidator>();
-}
-else
-{
-    builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
-}
+builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
 
 builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSection("UniversityEmail"));
 
@@ -75,6 +72,19 @@ if (string.IsNullOrWhiteSpace(emailOptions.FromAddress))
 
 builder.Services.Configure<EmailOptions>(emailSection);
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+
+var fileStorageSection = builder.Configuration.GetSection("FileStorage");
+var fileStorageOptions = fileStorageSection.Get<FileStorageOptions>() ?? new FileStorageOptions();
+
+if (string.IsNullOrWhiteSpace(fileStorageOptions.Endpoint)
+    || string.IsNullOrWhiteSpace(fileStorageOptions.AccessKeyId)
+    || string.IsNullOrWhiteSpace(fileStorageOptions.SecretAccessKey))
+{
+    throw new InvalidOperationException("'FileStorage:Endpoint', 'FileStorage:AccessKeyId' and 'FileStorage:SecretAccessKey' must be configured.");
+}
+
+builder.Services.Configure<FileStorageOptions>(fileStorageSection);
+builder.Services.AddSingleton<IFileStorage, S3FileStorage>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -120,6 +130,38 @@ builder.Services.AddControllers()
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Everything is limited per user, or per IP when the caller isn't signed in.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 120,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
+    // Sign-in and token endpoints are anonymous, so they are limited by IP.
+    options.AddPolicy(nameof(RateLimitPolicy.Auth), context =>
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
+    // Each add sends an email and each verify tests a code.
+    options.AddPolicy(nameof(RateLimitPolicy.UniversityEmail), context =>
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0
+        }));
+});
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -138,8 +180,18 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();
+
+static string PartitionKey(HttpContext context)
+{
+    var userId = context.User.FindFirstValue("sub") ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    return userId is not null
+        ? $"user:{userId}"
+        : $"ip:{context.Connection.RemoteIpAddress}";
+}

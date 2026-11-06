@@ -5,6 +5,8 @@ using CampusApi.Api.Features.Users.DeleteAccount;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Api.Features.Users.GetUserInfo;
 using CampusApi.Api.Features.Users.GetUserProfile;
+using CampusApi.Api.Features.Users.RemoveAvatar;
+using CampusApi.Api.Features.Users.SetAvatar;
 using CampusApi.Api.Features.Users.UpdatePrivacySettings;
 using CampusApi.Api.Features.Users.UpdateProfile;
 using MediatR;
@@ -22,6 +24,26 @@ public class UsersController(
     [HttpGet("userInfo")]
     public async Task<ActionResult<UserInfoResponse>> GetUserInfo(CancellationToken cancellationToken)
     {
+        var userInfo = await sender.Send(new GetUserInfoQuery(), cancellationToken);
+
+        return Ok(userInfo);
+    }
+
+    [HttpPut("users/me/avatar")]
+    public async Task<ActionResult<UserInfoResponse>> SetAvatar(SetAvatarRequest request, CancellationToken cancellationToken)
+    {
+        await sender.Send(new SetAvatarCommand(request.FileId), cancellationToken);
+
+        var userInfo = await sender.Send(new GetUserInfoQuery(), cancellationToken);
+
+        return Ok(userInfo);
+    }
+
+    [HttpDelete("users/me/avatar")]
+    public async Task<ActionResult<UserInfoResponse>> RemoveAvatar(CancellationToken cancellationToken)
+    {
+        await sender.Send(new RemoveAvatarCommand(), cancellationToken);
+
         var userInfo = await sender.Send(new GetUserInfoQuery(), cancellationToken);
 
         return Ok(userInfo);
@@ -58,7 +80,6 @@ public class UsersController(
         var command = new UpdateProfileCommand(
             request.DisplayName,
             request.Bio,
-            request.AvatarUrl,
             request.Interests,
             request.CanTeach,
             request.WantsToLearn);

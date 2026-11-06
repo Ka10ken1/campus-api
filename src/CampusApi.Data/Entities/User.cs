@@ -9,6 +9,9 @@ public class User
     public string? Email { get; set; }
     public bool EmailVerified { get; set; }
     public string? AvatarUrl { get; set; }
+    public Guid MediaStoreId { get; set; }
+    public Guid? AvatarFileId { get; set; }
+    public FileObject? AvatarFile { get; set; }
     public string? Bio { get; set; }
     public List<string> Interests { get; set; } = [];
     public ProfileVisibility ProfileVisibility { get; set; }

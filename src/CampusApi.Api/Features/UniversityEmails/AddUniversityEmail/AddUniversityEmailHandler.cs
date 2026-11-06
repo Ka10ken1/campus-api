@@ -8,6 +8,7 @@ using CampusApi.Data;
 using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace CampusApi.Api.Features.UniversityEmails.AddUniversityEmail;
 
@@ -38,8 +39,19 @@ public class AddUniversityEmailHandler(
 
         var university = await FindUniversityAsync(domain, cancellationToken);
 
+        var takenByOthers = await dbContext.UniversityEmails
+            .AnyAsync(x => x.NormalizedEmail == normalizedEmail && x.VerifiedAt != null && x.UserId != userId, cancellationToken);
+
+        if (takenByOthers)
+        {
+            throw new ConflictException("This university email is already registered.");
+        }
+
+        var code = VerificationCode.Generate();
+        var codeLifetime = now.AddMinutes(settings.CodeLifetimeMinutes);
+
         var universityEmail = await dbContext.UniversityEmails
-            .SingleOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken);
+            .SingleOrDefaultAsync(x => x.UserId == userId && x.NormalizedEmail == normalizedEmail, cancellationToken);
 
         if (universityEmail is null)
         {
@@ -49,44 +61,56 @@ public class AddUniversityEmailHandler(
                 UserId = userId,
                 UniversityId = university.Id,
                 Email = email,
-                NormalizedEmail = normalizedEmail
+                NormalizedEmail = normalizedEmail,
+                LastSentAt = now,
+                CodeExpiresAt = codeLifetime
             };
 
+            universityEmail.VerificationCodeHash = VerificationCode.Hash(universityEmail.Id, code);
+
             dbContext.UniversityEmails.Add(universityEmail);
+
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                throw new TooManyRequestsException("Please wait before requesting another verification email.");
+            }
         }
         else
         {
-            if (universityEmail.UserId != userId)
-            {
-                throw new ConflictException("This university email is already registered.");
-            }
-
             if (universityEmail.VerifiedAt is not null)
             {
                 throw new ConflictException("This university email is already verified.");
             }
 
-            if (universityEmail.LastSentAt is not null
-                && universityEmail.LastSentAt.Value.AddSeconds(settings.ResendCooldownSeconds) > now)
+            var codeHash = VerificationCode.Hash(universityEmail.Id, code);
+            var cooldownStart = now.AddSeconds(-settings.ResendCooldownSeconds);
+
+            // Only one of several concurrent resends can pass the cooldown.
+            var updated = await dbContext.UniversityEmails
+                .Where(x => x.Id == universityEmail.Id
+                    && x.VerifiedAt == null
+                    && (x.LastSentAt == null || x.LastSentAt <= cooldownStart))
+                .ExecuteUpdateAsync(x => x
+                    .SetProperty(e => e.VerificationCodeHash, codeHash)
+                    .SetProperty(e => e.CodeExpiresAt, codeLifetime)
+                    .SetProperty(e => e.VerificationAttempts, 0)
+                    .SetProperty(e => e.LastSentAt, now), cancellationToken);
+
+            if (updated == 0)
             {
                 throw new TooManyRequestsException("Please wait before requesting another verification email.");
             }
         }
-
-        var code = VerificationCode.Generate();
-
-        universityEmail.VerificationCodeHash = VerificationCode.Hash(universityEmail.Id, code);
-        universityEmail.CodeExpiresAt = now.AddMinutes(settings.CodeLifetimeMinutes);
-        universityEmail.VerificationAttempts = 0;
-        universityEmail.LastSentAt = now;
 
         await emailSender.SendAsync(
             universityEmail.Email,
             "Your Campus verification code",
             $"Your Campus verification code is {code}.{Environment.NewLine}It expires in {settings.CodeLifetimeMinutes} minutes. If you didn't request it, you can ignore this email.",
             cancellationToken);
-
-        await dbContext.SaveChangesAsync(cancellationToken);
 
         return new UniversityEmailResponse
         {
@@ -125,7 +149,21 @@ public class AddUniversityEmailHandler(
         }
 
         var domain = address.Host.ToLowerInvariant();
-        var normalizedEmail = $"{address.User.ToLowerInvariant()}@{domain}";
+        // "+tag" aliases deliver to the same mailbox, so they must not count as different addresses.
+        var localPart = address.User.ToLowerInvariant();
+        var plusIndex = localPart.IndexOf('+');
+
+        if (plusIndex == 0)
+        {
+            throw new BadRequestException("Invalid email address.");
+        }
+
+        if (plusIndex > 0)
+        {
+            localPart = localPart[..plusIndex];
+        }
+
+        var normalizedEmail = $"{localPart}@{domain}";
 
         return (address.Address, normalizedEmail, domain);
     }
