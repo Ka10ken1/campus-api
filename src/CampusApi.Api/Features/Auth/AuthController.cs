@@ -1,3 +1,4 @@
+using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Features.Auth.Dtos;
 using CampusApi.Api.Features.Auth.ExternalLogin;
 using CampusApi.Api.Features.Auth.Logout;
@@ -5,10 +6,12 @@ using CampusApi.Api.Features.Auth.Refresh;
 using CampusApi.Api.Features.Auth.Tokens;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CampusApi.Api.Features.Auth;
 
 [ApiController]
+[EnableRateLimiting(nameof(RateLimitPolicy.Auth))]
 [Route("auth")]
 public class AuthController(ISender sender) : ControllerBase
 {

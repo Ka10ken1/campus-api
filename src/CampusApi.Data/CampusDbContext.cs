@@ -20,6 +20,8 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<ConnectionRequest> ConnectionRequests { get; set; }
     public DbSet<Skill> Skills { get; set; }
     public DbSet<UserSkill> UserSkills { get; set; }
+    public DbSet<FileBucket> FileBuckets { get; set; }
+    public DbSet<FileObject> FileObjects { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -363,6 +363,129 @@ namespace CampusApi.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.FileBucket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<List<string>>("AllowedContentTypes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("allowed_content_types");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_public");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("key");
+
+                    b.Property<long>("MaxSizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("max_size_bytes");
+
+                    b.HasKey("Id")
+                        .HasName("pk_buckets");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_buckets_key");
+
+                    b.ToTable("buckets", "file_storage");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.FileObject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BucketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bucket_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on");
+
+                    b.Property<DateTimeOffset?>("DeletedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_on");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<Guid>("MediaStoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("media_store_id");
+
+                    b.Property<string>("OriginalFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("original_file_name");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id")
+                        .HasName("pk_file_objects");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_file_objects_created_by_user_id");
+
+                    b.HasIndex("MediaStoreId")
+                        .HasDatabaseName("ix_file_objects_media_store_id");
+
+                    b.HasIndex("BucketId", "StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_file_objects_bucket_id_storage_key");
+
+                    b.HasIndex("Status", "CreatedOn")
+                        .HasDatabaseName("ix_file_objects_status_created_on");
+
+                    b.ToTable("file_objects", "file_storage");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -719,13 +842,15 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
                         .HasDatabaseName("ix_university_emails_normalized_email")
-                        .HasFilter("deleted_on IS NULL");
+                        .HasFilter("verified_at IS NOT NULL AND deleted_on IS NULL");
 
                     b.HasIndex("UniversityId")
                         .HasDatabaseName("ix_university_emails_university_id");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_university_emails_user_id");
+                    b.HasIndex("UserId", "NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("ix_university_emails_user_id_normalized_email")
+                        .HasFilter("deleted_on IS NULL");
 
                     b.ToTable("university_emails", (string)null);
                 });
@@ -736,6 +861,10 @@ namespace CampusApi.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("AvatarFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("avatar_file_id");
 
                     b.Property<string>("AvatarUrl")
                         .HasMaxLength(2048)
@@ -781,6 +910,12 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deactivated");
 
+                    b.Property<Guid>("MediaStoreId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("media_store_id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
                     b.Property<string>("MessagePermission")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -799,6 +934,13 @@ namespace CampusApi.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_users");
+
+                    b.HasIndex("AvatarFileId")
+                        .HasDatabaseName("ix_users_avatar_file_id");
+
+                    b.HasIndex("MediaStoreId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_media_store_id");
 
                     b.ToTable("users", (string)null);
                 });
@@ -952,6 +1094,27 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.FileObject", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.FileBucket", "Bucket")
+                        .WithMany("Files")
+                        .HasForeignKey("BucketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_file_objects_file_buckets_bucket_id");
+
+                    b.HasOne("CampusApi.Data.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_file_objects_users_created_by_user_id");
+
+                    b.Navigation("Bucket");
+
+                    b.Navigation("CreatedBy");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Message", b =>
                 {
                     b.HasOne("CampusApi.Data.Entities.Conversation", "Conversation")
@@ -1018,6 +1181,17 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.User", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.FileObject", "AvatarFile")
+                        .WithMany()
+                        .HasForeignKey("AvatarFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_users_file_objects_avatar_file_id");
+
+                    b.Navigation("AvatarFile");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.UserSkill", b =>
                 {
                     b.HasOne("CampusApi.Data.Entities.Skill", "Skill")
@@ -1049,6 +1223,11 @@ namespace CampusApi.Data.Migrations
             modelBuilder.Entity("CampusApi.Data.Entities.FieldOfStudy", b =>
                 {
                     b.Navigation("Enrollments");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.FileBucket", b =>
+                {
+                    b.Navigation("Files");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Skill", b =>
