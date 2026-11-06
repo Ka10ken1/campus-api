@@ -65,6 +65,56 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         }
     }
 
+    public async Task CopyObjectAsync(string bucketKey, string sourceKey, string destinationKey, CancellationToken cancellationToken)
+    {
+        var bucketName = BucketName(bucketKey);
+
+        try
+        {
+            await _client.CopyObjectAsync(new CopyObjectRequest
+            {
+                SourceBucket = bucketName,
+                SourceKey = sourceKey,
+                DestinationBucket = bucketName,
+                DestinationKey = destinationKey
+            }, cancellationToken);
+        }
+        catch (AmazonS3Exception e)
+        {
+            LogFailure(e, "COPY", bucketKey, sourceKey);
+
+            throw;
+        }
+    }
+
+    public async Task<byte[]?> ReadHeadAsync(string bucketKey, string objectKey, int count, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await _client.GetObjectAsync(new GetObjectRequest
+            {
+                BucketName = BucketName(bucketKey),
+                Key = objectKey,
+                ByteRange = new ByteRange(0, count - 1)
+            }, cancellationToken);
+
+            using var buffer = new MemoryStream();
+            await response.ResponseStream.CopyToAsync(buffer, cancellationToken);
+
+            return buffer.ToArray();
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        catch (AmazonS3Exception e)
+        {
+            LogFailure(e, "GET", bucketKey, objectKey);
+
+            throw;
+        }
+    }
+
     public string GetPublicUrl(string bucketKey, string objectKey)
     {
         return _options.PublicUrlTemplate

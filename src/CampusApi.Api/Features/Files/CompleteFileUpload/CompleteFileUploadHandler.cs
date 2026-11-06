@@ -40,31 +40,56 @@ public class CompleteFileUploadHandler(
             throw new ConflictException("This upload is no longer available.");
         }
 
-        var info = await fileStorage.GetObjectInfoAsync(bucket.Key, file.StorageKey, cancellationToken);
+        var stagingKey = FileBucketKeys.Staging(file.StorageKey);
 
-        if (info is null)
+        var staged = await fileStorage.GetObjectInfoAsync(bucket.Key, stagingKey, cancellationToken);
+
+        if (staged is null)
         {
             throw new BadRequestException("The file has not been uploaded.");
         }
 
-        if (info.SizeBytes < 1 || info.SizeBytes > bucket.MaxSizeBytes || info.ContentType != file.ContentType)
+        if (staged.SizeBytes < 1 || staged.SizeBytes > bucket.MaxSizeBytes)
         {
-            file.Status = FileStatus.Deleted;
-            file.DeletedOn = now;
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-            await fileStorage.DeleteObjectAsync(bucket.Key, file.StorageKey, cancellationToken);
-
-            throw new BadRequestException("The uploaded file does not match the allowed size or type.");
+            await RejectAsync(file, bucket, stagingKey, now, cancellationToken);
         }
 
-        file.SizeBytes = info.SizeBytes;
+        // The upload URL can still write to the staging key, so only the copy is trusted and validated.
+        await fileStorage.CopyObjectAsync(bucket.Key, stagingKey, file.StorageKey, cancellationToken);
+        await fileStorage.DeleteObjectAsync(bucket.Key, stagingKey, cancellationToken);
+
+        var info = await fileStorage.GetObjectInfoAsync(bucket.Key, file.StorageKey, cancellationToken);
+        var head = await fileStorage.ReadHeadAsync(bucket.Key, file.StorageKey, FileSignatures.HeaderLength, cancellationToken);
+
+        if (info is null
+            || head is null
+            || info.SizeBytes < 1
+            || info.SizeBytes > bucket.MaxSizeBytes
+            || info.ContentType != file.ContentType
+            || !FileSignatures.Matches(file.ContentType, head))
+        {
+            await RejectAsync(file, bucket, stagingKey, now, cancellationToken);
+        }
+
+        file.SizeBytes = info!.SizeBytes;
         file.Status = FileStatus.Ready;
         file.CompletedAt = now;
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ToResponse(file, bucket);
+    }
+
+    private async Task RejectAsync(FileObject file, FileBucket bucket, string stagingKey, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        file.Status = FileStatus.Deleted;
+        file.DeletedOn = now;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await fileStorage.DeleteObjectAsync(bucket.Key, stagingKey, cancellationToken);
+        await fileStorage.DeleteObjectAsync(bucket.Key, file.StorageKey, cancellationToken);
+
+        throw new BadRequestException("The uploaded file does not match the allowed size or type.");
     }
 
     private FileResponse ToResponse(FileObject file, FileBucket bucket)

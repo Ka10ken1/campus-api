@@ -6,6 +6,10 @@ public interface IFileStorage
 
     Task<StoredObjectInfo?> GetObjectInfoAsync(string bucketKey, string objectKey, CancellationToken cancellationToken);
 
+    Task CopyObjectAsync(string bucketKey, string sourceKey, string destinationKey, CancellationToken cancellationToken);
+
+    Task<byte[]?> ReadHeadAsync(string bucketKey, string objectKey, int count, CancellationToken cancellationToken);
+
     string GetPublicUrl(string bucketKey, string objectKey);
 
     Task DeleteObjectAsync(string bucketKey, string objectKey, CancellationToken cancellationToken);

@@ -56,11 +56,37 @@ public class TokenService(
             throw new UnauthorizedException("Invalid refresh token.");
         }
 
+        var userIsActive = await dbContext.Users.AnyAsync(x => x.Id == token.UserId, cancellationToken);
+
+        if (!userIsActive)
+        {
+            await RevokeSessionAsync(token.SessionId, now, cancellationToken);
+
+            throw new UnauthorizedException("Invalid refresh token.");
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var (nextToken, rawRefreshToken) = AddRefreshToken(token.UserId, token.SessionId, now);
 
-        token.RevokedAt = now;
-        token.ReplacedByTokenId = nextToken.Id;
+        // Only one concurrent request can flip RevokedAt from null; the others are replays.
+        var claimed = await dbContext.RefreshTokens
+            .Where(x => x.Id == token.Id && x.RevokedAt == null)
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(t => t.RevokedAt, now)
+                .SetProperty(t => t.ReplacedByTokenId, nextToken.Id), cancellationToken);
+
+        if (claimed == 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+
+            await RevokeSessionAsync(token.SessionId, now, cancellationToken);
+
+            throw new UnauthorizedException("Invalid refresh token.");
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return BuildTokens(token.UserId, rawRefreshToken, now);
     }

@@ -6,6 +6,7 @@ using CampusApi.Data;
 using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace CampusApi.Api.Features.UniversityEmails.VerifyUniversityEmail;
 
@@ -45,24 +46,46 @@ public class VerifyUniversityEmailHandler(
             throw new TooManyRequestsException("Too many incorrect attempts. Please request a new code.");
         }
 
+        var codeHash = universityEmail.VerificationCodeHash;
+
+        var claimed = await dbContext.UniversityEmails
+            .Where(x => x.Id == universityEmail.Id && x.VerifiedAt == null && x.VerificationAttempts < maxAttempts)
+            .ExecuteUpdateAsync(x => x.SetProperty(e => e.VerificationAttempts, e => e.VerificationAttempts + 1), cancellationToken);
+
+        if (claimed == 0)
+        {
+            throw new TooManyRequestsException("Too many incorrect attempts. Please request a new code.");
+        }
+
         var code = command.Code.Trim();
 
         if (code.Length != VerificationCode.Length
-            || !VerificationCode.Matches(universityEmail.VerificationCodeHash, universityEmail.Id, code))
+            || !VerificationCode.Matches(codeHash, universityEmail.Id, code))
         {
-            universityEmail.VerificationAttempts++;
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-
             throw new BadRequestException("The verification code is invalid or has expired.");
         }
 
-        universityEmail.VerifiedAt = now;
-        universityEmail.VerificationCodeHash = null;
-        universityEmail.CodeExpiresAt = null;
-        universityEmail.VerificationAttempts = 0;
+        int verified;
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            verified = await dbContext.UniversityEmails
+                .Where(x => x.Id == universityEmail.Id && x.VerifiedAt == null && x.VerificationCodeHash == codeHash)
+                .ExecuteUpdateAsync(x => x
+                    .SetProperty(e => e.VerifiedAt, now)
+                    .SetProperty(e => e.VerificationCodeHash, (string?)null)
+                    .SetProperty(e => e.CodeExpiresAt, (DateTimeOffset?)null)
+                    .SetProperty(e => e.VerificationAttempts, 0), cancellationToken);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new ConflictException("This university email is already registered.");
+        }
+
+        if (verified == 0)
+        {
+            throw new BadRequestException("The verification code is invalid or has expired.");
+        }
 
         return new UniversityEmailResponse
         {

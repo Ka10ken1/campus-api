@@ -842,13 +842,15 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
                         .HasDatabaseName("ix_university_emails_normalized_email")
-                        .HasFilter("deleted_on IS NULL");
+                        .HasFilter("verified_at IS NOT NULL AND deleted_on IS NULL");
 
                     b.HasIndex("UniversityId")
                         .HasDatabaseName("ix_university_emails_university_id");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_university_emails_user_id");
+                    b.HasIndex("UserId", "NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("ix_university_emails_user_id_normalized_email")
+                        .HasFilter("deleted_on IS NULL");
 
                     b.ToTable("university_emails", (string)null);
                 });

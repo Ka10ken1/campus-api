@@ -1,3 +1,4 @@
+using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Features.UniversityEmails.AddUniversityEmail;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
 using CampusApi.Api.Features.UniversityEmails.GetUniversityEmails;
@@ -5,6 +6,7 @@ using CampusApi.Api.Features.UniversityEmails.VerifyUniversityEmail;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CampusApi.Api.Features.UniversityEmails;
 
@@ -15,6 +17,7 @@ public class UniversityEmailsController(
     ISender sender
 ) : ControllerBase
 {
+    [EnableRateLimiting(nameof(RateLimitPolicy.UniversityEmail))]
     [HttpPost]
     public async Task<ActionResult<UniversityEmailResponse>> AddUniversityEmail(AddUniversityEmailRequest request, CancellationToken cancellationToken)
     {
@@ -23,6 +26,7 @@ public class UniversityEmailsController(
         return Ok(response);
     }
 
+    [EnableRateLimiting(nameof(RateLimitPolicy.UniversityEmail))]
     [HttpPost("verify")]
     public async Task<ActionResult<UniversityEmailResponse>> VerifyUniversityEmail(VerifyUniversityEmailRequest request, CancellationToken cancellationToken)
     {
