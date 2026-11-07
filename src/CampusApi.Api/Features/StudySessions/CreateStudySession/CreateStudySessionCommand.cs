@@ -8,4 +8,5 @@ public record CreateStudySessionCommand(
     string? Location,
     string? OnlineUrl,
     DateTimeOffset StartsAt,
-    DateTimeOffset EndsAt) : ICommand<Guid>;
+    DateTimeOffset EndsAt,
+    List<Guid>? InviteeIds) : ICommand<Guid>;

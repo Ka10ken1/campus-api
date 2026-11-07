@@ -6,4 +6,5 @@ public record CreateStudySessionRequest(
     string? Location,
     string? OnlineUrl,
     DateTimeOffset StartsAt,
-    DateTimeOffset EndsAt);
+    DateTimeOffset EndsAt,
+    List<Guid>? InviteeIds);

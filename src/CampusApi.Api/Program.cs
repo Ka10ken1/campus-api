@@ -42,6 +42,14 @@ if (string.IsNullOrWhiteSpace(jwtOptions.SigningKey))
     throw new InvalidOperationException("'Jwt:SigningKey' is not configured.");
 }
 
+// HS256 is only as strong as its key, and a short one can be guessed offline from a single token.
+const int MinSigningKeyBytes = 32;
+
+if (Encoding.UTF8.GetByteCount(jwtOptions.SigningKey) < MinSigningKeyBytes)
+{
+    throw new InvalidOperationException($"'Jwt:SigningKey' must be at least {MinSigningKeyBytes} bytes long.");
+}
+
 builder.Services.Configure<JwtOptions>(jwtSection);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();

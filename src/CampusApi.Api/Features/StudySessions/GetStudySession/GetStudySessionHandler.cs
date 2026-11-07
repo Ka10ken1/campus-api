@@ -19,7 +19,7 @@ public class GetStudySessionHandler(
         var userId = currentUser.UserId;
 
         var session = await dbContext.StudySessions
-            .Where(x => x.Id == query.SessionId && x.Conversation!.Participants.Any(p => p.UserId == userId))
+            .Where(x => x.Id == query.SessionId && (x.Conversation!.Participants.Any(p => p.UserId == userId) || x.Participants.Any(p => p.UserId == userId)))
             .Select(x => new StudySessionResponse
             {
                 Id = x.Id,

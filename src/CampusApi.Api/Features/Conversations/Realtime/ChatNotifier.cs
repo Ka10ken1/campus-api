@@ -1,4 +1,5 @@
 using CampusApi.Api.Features.Conversations.Dtos;
+using CampusApi.Api.Features.StudySessions.Dtos;
 using Microsoft.AspNetCore.SignalR;
 
 namespace CampusApi.Api.Features.Conversations.Realtime;
@@ -18,6 +19,11 @@ public class ChatNotifier(IHubContext<ChatHub, IChatClient> hubContext) : IChatN
     public Task GroupChangedAsync(IEnumerable<Guid> userIds, Guid conversationId)
     {
         return hubContext.Clients.Users(ToUserIds(userIds)).GroupChanged(conversationId);
+    }
+
+    public Task StudySessionInvitedAsync(IEnumerable<Guid> userIds, StudySessionInvitedEvent invitedEvent)
+    {
+        return hubContext.Clients.Users(ToUserIds(userIds)).StudySessionInvited(invitedEvent);
     }
 
     private static List<string> ToUserIds(IEnumerable<Guid> participantIds) => participantIds.Select(x => x.ToString()).ToList();
