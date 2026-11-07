@@ -4,6 +4,7 @@ using CampusApi.Api.Features.Enrollments.Dtos;
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
 using CampusApi.Api.Features.Universities.Dtos;
 using CampusApi.Data;
+using CampusApi.Data.Entities.Universities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Enrollments.GetEnrollments;

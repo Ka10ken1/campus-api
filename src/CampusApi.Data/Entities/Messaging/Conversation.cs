@@ -1,0 +1,22 @@
+using CampusApi.Data.Entities.Users;
+using CampusApi.Data.Enums;
+
+namespace CampusApi.Data.Entities.Messaging;
+
+public class Conversation
+{
+    public Guid Id { get; set; }
+
+    public ConversationType Type { get; set; }
+    public string? Name { get; set; }
+    public string? Description { get; set; }
+
+    public Guid? CreatedById { get; set; }
+    public User? CreatedBy { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? LastMessageAt { get; set; }
+
+    public ICollection<ConversationParticipant> Participants { get; set; } = [];
+    public ICollection<Message> Messages { get; set; } = [];
+}

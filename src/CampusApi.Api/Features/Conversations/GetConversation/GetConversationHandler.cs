@@ -3,8 +3,8 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Data;
+using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
-using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.GetConversation;

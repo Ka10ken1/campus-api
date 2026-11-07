@@ -4,7 +4,7 @@ using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 

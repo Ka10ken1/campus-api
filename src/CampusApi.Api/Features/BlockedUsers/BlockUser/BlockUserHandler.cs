@@ -2,7 +2,8 @@ using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Connections;
+using CampusApi.Data.Entities.Users;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 

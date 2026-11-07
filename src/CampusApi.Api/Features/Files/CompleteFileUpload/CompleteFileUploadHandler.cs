@@ -4,7 +4,7 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Files.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 

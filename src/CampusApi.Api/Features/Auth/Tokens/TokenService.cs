@@ -1,10 +1,10 @@
+using CampusApi.Data;
+using CampusApi.Data.Entities.Auth;
 using System.Buffers.Text;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Data;
-using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
