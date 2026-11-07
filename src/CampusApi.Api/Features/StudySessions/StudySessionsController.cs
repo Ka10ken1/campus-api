@@ -4,6 +4,7 @@ using CampusApi.Api.Features.StudySessions.CreateStudySession;
 using CampusApi.Api.Features.StudySessions.Dtos;
 using CampusApi.Api.Features.StudySessions.GetConversationStudySessions;
 using CampusApi.Api.Features.StudySessions.GetStudySession;
+using CampusApi.Api.Features.StudySessions.GetStudySessionInvitations;
 using CampusApi.Api.Features.StudySessions.RespondToStudySession;
 using CampusApi.Api.Features.StudySessions.UpdateStudySession;
 using MediatR;
@@ -30,11 +31,20 @@ public class StudySessionsController(
             request.Location,
             request.OnlineUrl,
             request.StartsAt,
-            request.EndsAt);
+            request.EndsAt,
+            request.InviteeIds);
 
         var sessionId = await sender.Send(command, cancellationToken);
 
         var response = await sender.Send(new GetStudySessionQuery(sessionId), cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpGet("invitations")]
+    public async Task<ActionResult<List<StudySessionResponse>>> GetInvitations(CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new GetStudySessionInvitationsQuery(), cancellationToken);
 
         return Ok(response);
     }

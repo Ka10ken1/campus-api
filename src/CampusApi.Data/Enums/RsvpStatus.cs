@@ -4,5 +4,6 @@ public enum RsvpStatus
 {
     Going,
     Maybe,
-    Declined
+    Declined,
+    Invited
 }

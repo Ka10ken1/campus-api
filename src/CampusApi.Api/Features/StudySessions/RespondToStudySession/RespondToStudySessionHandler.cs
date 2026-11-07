@@ -20,7 +20,7 @@ public class RespondToStudySessionHandler(
 
     public async Task<Unit> Handle(RespondToStudySessionCommand command, CancellationToken cancellationToken)
     {
-        if (!Enum.IsDefined(command.Status))
+        if (!Enum.IsDefined(command.Status) || command.Status == RsvpStatus.Invited)
         {
             throw new BadRequestException("Invalid response.");
         }
@@ -47,7 +47,7 @@ public class RespondToStudySessionHandler(
         var now = timeProvider.GetUtcNow();
 
         var session = await dbContext.StudySessions
-            .SingleOrDefaultAsync(x => x.Id == command.SessionId && x.Conversation!.Participants.Any(p => p.UserId == userId), cancellationToken);
+            .SingleOrDefaultAsync(x => x.Id == command.SessionId && (x.Conversation!.Participants.Any(p => p.UserId == userId) || x.Participants.Any(p => p.UserId == userId)), cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(session, nameof(StudySession), command.SessionId);
 
