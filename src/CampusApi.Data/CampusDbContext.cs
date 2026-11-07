@@ -1,4 +1,10 @@
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Auth;
+using CampusApi.Data.Entities.Calendar;
+using CampusApi.Data.Entities.Connections;
+using CampusApi.Data.Entities.Files;
+using CampusApi.Data.Entities.Messaging;
+using CampusApi.Data.Entities.Universities;
+using CampusApi.Data.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Data;
@@ -22,6 +28,9 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<UserSkill> UserSkills { get; set; }
     public DbSet<FileBucket> FileBuckets { get; set; }
     public DbSet<FileObject> FileObjects { get; set; }
+    public DbSet<CalendarEvent> CalendarEvents { get; set; }
+    public DbSet<StudySession> StudySessions { get; set; }
+    public DbSet<StudySessionParticipant> StudySessionParticipants { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

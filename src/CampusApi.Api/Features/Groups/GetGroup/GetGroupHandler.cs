@@ -3,7 +3,7 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Groups.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 

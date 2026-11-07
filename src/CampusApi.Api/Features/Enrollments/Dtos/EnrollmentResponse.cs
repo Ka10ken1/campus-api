@@ -1,5 +1,6 @@
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
 using CampusApi.Api.Features.Universities.Dtos;
+using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Enums;
 
 namespace CampusApi.Api.Features.Enrollments.Dtos;

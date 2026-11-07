@@ -6,7 +6,8 @@ using CampusApi.Api.Features.FieldsOfStudy.Dtos;
 using CampusApi.Api.Features.Universities.Dtos;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Universities;
+using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 

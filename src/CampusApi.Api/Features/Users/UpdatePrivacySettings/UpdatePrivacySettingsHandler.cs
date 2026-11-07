@@ -3,7 +3,7 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Users.UpdatePrivacySettings;

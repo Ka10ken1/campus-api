@@ -1,0 +1,10 @@
+namespace CampusApi.Api.Features.StudySessions;
+
+public static class StudySessionLimits
+{
+    public const int TitleMaxLength = 200;
+    public const int LocationMaxLength = 500;
+    public const int OnlineUrlMaxLength = 500;
+    public const int MaxUpcomingPerConversation = 50;
+    public static readonly TimeSpan MaxDuration = TimeSpan.FromHours(24);
+}

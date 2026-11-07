@@ -1,11 +1,12 @@
+using CampusApi.Data;
+using CampusApi.Data.Entities.Universities;
+using CampusApi.Data.Entities.Users;
 using System.Net.Mail;
 using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
-using CampusApi.Data;
-using CampusApi.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;

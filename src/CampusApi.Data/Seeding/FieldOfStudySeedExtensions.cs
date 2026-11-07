@@ -1,4 +1,4 @@
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Universities;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CampusApi.Data.Seeding;

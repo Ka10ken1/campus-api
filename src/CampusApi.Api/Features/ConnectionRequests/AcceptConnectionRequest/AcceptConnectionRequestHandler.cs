@@ -4,7 +4,7 @@ using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
