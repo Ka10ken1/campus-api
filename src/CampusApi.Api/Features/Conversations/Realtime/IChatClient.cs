@@ -1,5 +1,6 @@
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.Conversations.Dtos;
+using CampusApi.Api.Features.StudySessions.Dtos;
 
 namespace CampusApi.Api.Features.Conversations.Realtime;
 
@@ -11,4 +12,5 @@ public interface IChatClient
     Task GroupChanged(Guid conversationId);
     Task ConnectionRequestReceived(ConnectionRequestEvent requestEvent);
     Task ConnectionRequestAccepted(ConnectionRequestEvent requestEvent);
+    Task StudySessionInvited(StudySessionInvitedEvent invitedEvent);
 }

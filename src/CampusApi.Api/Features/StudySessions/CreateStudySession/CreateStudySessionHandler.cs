@@ -2,6 +2,8 @@ using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations;
+using CampusApi.Api.Features.Conversations.Realtime;
+using CampusApi.Api.Features.StudySessions.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Messaging;
@@ -14,7 +16,8 @@ public class CreateStudySessionHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IMessagingPolicy messagingPolicy
+    IMessagingPolicy messagingPolicy,
+    IChatNotifier chatNotifier
 ) : ICommandHandler<CreateStudySessionCommand, Guid>
 {
     public async Task<Guid> Handle(CreateStudySessionCommand command, CancellationToken cancellationToken)
@@ -23,6 +26,13 @@ public class CreateStudySessionHandler(
         var now = timeProvider.GetUtcNow();
 
         var data = StudySessionRules.Validate(command.Title, command.Location, command.OnlineUrl, command.StartsAt, command.EndsAt, now);
+
+        var inviteeIds = (command.InviteeIds ?? []).Where(x => x != userId).Distinct().ToList();
+
+        if (inviteeIds.Count > StudySessionLimits.MaxInvitees)
+        {
+            throw new BadRequestException($"You can invite at most {StudySessionLimits.MaxInvitees} people.");
+        }
 
         var participant = await dbContext.ConversationParticipants
             .Include(x => x.Conversation)
@@ -52,6 +62,30 @@ public class CreateStudySessionHandler(
             throw new BadRequestException($"A conversation can have at most {StudySessionLimits.MaxUpcomingPerConversation} upcoming sessions.");
         }
 
+        if (inviteeIds.Count > 0)
+        {
+            var connectedIds = await dbContext.ConnectionRequests
+                .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterId == userId || x.ReceiverId == userId))
+                .Select(x => x.RequesterId == userId ? x.ReceiverId : x.RequesterId)
+                .ToListAsync(cancellationToken);
+
+            if (inviteeIds.Any(x => !connectedIds.Contains(x)))
+            {
+                throw new ForbiddenException("You can only invite people you're connected with.");
+            }
+
+            var blocked = await dbContext.BlockedUsers
+                .AnyAsync(x => (x.UserId == userId && inviteeIds.Contains(x.BlockedUserId))
+                    || (x.BlockedUserId == userId && inviteeIds.Contains(x.UserId)), cancellationToken);
+
+            var activeCount = await dbContext.Users.CountAsync(x => inviteeIds.Contains(x.Id), cancellationToken);
+
+            if (blocked || activeCount != inviteeIds.Count)
+            {
+                throw new BadRequestException("Some of these people can't be invited.");
+            }
+        }
+
         var session = new StudySession
         {
             Id = Guid.NewGuid(),
@@ -65,7 +99,8 @@ public class CreateStudySessionHandler(
             CreatedAt = now,
             Participants =
             [
-                new StudySessionParticipant { UserId = userId, Status = RsvpStatus.Going, RespondedAt = now }
+                new StudySessionParticipant { UserId = userId, Status = RsvpStatus.Going, RespondedAt = now },
+                ..inviteeIds.Select(x => new StudySessionParticipant { UserId = x, Status = RsvpStatus.Invited, RespondedAt = now })
             ],
             CalendarEvents =
             [
@@ -85,6 +120,11 @@ public class CreateStudySessionHandler(
         dbContext.StudySessions.Add(session);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (inviteeIds.Count > 0)
+        {
+            await chatNotifier.StudySessionInvitedAsync(inviteeIds, new StudySessionInvitedEvent { SessionId = session.Id });
+        }
 
         return session.Id;
     }

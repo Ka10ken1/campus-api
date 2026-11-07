@@ -22,7 +22,7 @@ public class UpdateStudySessionHandler(
         var data = StudySessionRules.Validate(command.Title, command.Location, command.OnlineUrl, command.StartsAt, command.EndsAt, now);
 
         var session = await dbContext.StudySessions
-            .SingleOrDefaultAsync(x => x.Id == command.SessionId && x.Conversation!.Participants.Any(p => p.UserId == userId), cancellationToken);
+            .SingleOrDefaultAsync(x => x.Id == command.SessionId && (x.Conversation!.Participants.Any(p => p.UserId == userId) || x.Participants.Any(p => p.UserId == userId)), cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(session, nameof(StudySession), command.SessionId);
 

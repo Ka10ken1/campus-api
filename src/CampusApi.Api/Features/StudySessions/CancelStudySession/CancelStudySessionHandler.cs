@@ -20,7 +20,7 @@ public class CancelStudySessionHandler(
         var now = timeProvider.GetUtcNow();
 
         var session = await dbContext.StudySessions
-            .SingleOrDefaultAsync(x => x.Id == command.SessionId && x.Conversation!.Participants.Any(p => p.UserId == userId), cancellationToken);
+            .SingleOrDefaultAsync(x => x.Id == command.SessionId && (x.Conversation!.Participants.Any(p => p.UserId == userId) || x.Participants.Any(p => p.UserId == userId)), cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(session, nameof(StudySession), command.SessionId);
 
