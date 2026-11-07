@@ -3,7 +3,7 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Auth.ExternalLogin;
@@ -45,7 +45,7 @@ public class ExternalLoginHandler(
 
         if (login is null)
         {
-            login = new Data.Entities.ExternalLogin
+            login = new Data.Entities.Auth.ExternalLogin
             {
                 Id = Guid.NewGuid(),
                 User = CreateUser(identity, now),

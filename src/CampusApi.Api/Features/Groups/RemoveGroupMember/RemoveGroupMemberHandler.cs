@@ -3,7 +3,8 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
-using CampusApi.Data.Entities;
+using CampusApi.Data.Entities.Messaging;
+using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,14 @@ public class RemoveGroupMemberHandler(
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await dbContext.CalendarEvents
+            .Where(x => x.OwnerUserId == target.UserId && x.StudySession!.ConversationId == command.GroupId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await dbContext.StudySessionParticipants
+            .Where(x => x.UserId == target.UserId && x.StudySession!.ConversationId == command.GroupId)
+            .ExecuteDeleteAsync(cancellationToken);
 
         await chatNotifier.GroupChangedAsync(participants.Select(x => x.UserId), command.GroupId);
 

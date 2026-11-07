@@ -1,3 +1,5 @@
+using CampusApi.Data.Entities.Auth;
+
 namespace CampusApi.Api.Features.Auth.Tokens;
 
 public record AuthTokens
