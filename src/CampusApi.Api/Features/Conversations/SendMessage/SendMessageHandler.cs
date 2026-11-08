@@ -1,5 +1,6 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
@@ -15,10 +16,12 @@ public class SendMessageHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IMessagingPolicy messagingPolicy,
-    IChatNotifier chatNotifier
+    IChatNotifier chatNotifier,
+    IPushSender pushSender
 ) : ICommandHandler<SendMessageCommand, MessageResponse>
 {
     private const int BodyMaxLength = 2000;
+    private const int PreviewMaxLength = 120;
 
     public async Task<MessageResponse> Handle(SendMessageCommand command, CancellationToken cancellationToken)
     {
@@ -82,6 +85,28 @@ public class SendMessageHandler(
         // The sender is included so their other devices update too.
         await chatNotifier.MessageSentAsync([..recipientIds, userId], response);
 
+        var blockedBy = await dbContext.BlockedUsers
+            .Where(x => x.BlockedUserId == userId && recipientIds.Contains(x.UserId))
+            .Select(x => x.UserId)
+            .ToListAsync(cancellationToken);
+
+        var senderName = await dbContext.Users
+            .Where(x => x.Id == userId)
+            .Select(x => x.DisplayName)
+            .SingleAsync(cancellationToken);
+
+        var conversationName = participant.Conversation.Name;
+
+        pushSender.Enqueue(
+            recipientIds.Except(blockedBy).ToList(),
+            new PushMessage(
+                PushChannels.Messages,
+                conversationName is null ? senderName : conversationName,
+                conversationName is null ? Preview(body) : $"{senderName}: {Preview(body)}",
+                new Dictionary<string, string> { ["type"] = "message", ["conversationId"] = command.ConversationId.ToString() }));
+
         return response;
     }
+
+    private static string Preview(string body) => body.Length <= PreviewMaxLength ? body : body[..PreviewMaxLength] + "…";
 }

@@ -5,6 +5,7 @@ using System.Threading.RateLimiting;
 using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.FileStorage;
+using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Common.Security;
@@ -130,6 +131,7 @@ builder.Services
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IUserIdProvider, SubjectUserIdProvider>();
+builder.Services.AddPush(builder.Configuration);
 builder.Services.AddScoped<IChatNotifier, ChatNotifier>();
 builder.Services.AddScoped<IConnectionNotifier, ConnectionNotifier>();
 

@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
@@ -16,10 +17,11 @@ public class SendConnectionRequestHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IConnectionNotifier connectionNotifier
+    IConnectionNotifier connectionNotifier,
+    IPushSender pushSender
 ) : ICommandHandler<SendConnectionRequestCommand, Guid>
 {
-    private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(30);
+    private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(7);
 
     public async Task<Guid> Handle(SendConnectionRequestCommand command, CancellationToken cancellationToken)
     {
@@ -115,12 +117,25 @@ public class SendConnectionRequestHandler(
         return request.Id;
     }
 
-    private Task NotifyAsync(Guid requestId, Guid requesterId, Guid receiverId)
+    private async Task NotifyAsync(Guid requestId, Guid requesterId, Guid receiverId)
     {
-        return connectionNotifier.RequestReceivedAsync(receiverId, new ConnectionRequestEvent
+        await connectionNotifier.RequestReceivedAsync(receiverId, new ConnectionRequestEvent
         {
             RequestId = requestId,
             UserId = requesterId
         });
+
+        var requesterName = await dbContext.Users
+            .Where(x => x.Id == requesterId)
+            .Select(x => x.DisplayName)
+            .SingleAsync();
+
+        pushSender.Enqueue(
+            [receiverId],
+            new PushMessage(
+                PushChannels.Connections,
+                "New connection request",
+                $"{requesterName} wants to connect with you",
+                new Dictionary<string, string> { ["type"] = "connection_request", ["userId"] = requesterId.ToString() }));
     }
 }

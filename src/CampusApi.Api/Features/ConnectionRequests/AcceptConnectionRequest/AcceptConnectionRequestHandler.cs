@@ -1,5 +1,6 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
@@ -15,7 +16,8 @@ public class AcceptConnectionRequestHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IConnectionNotifier connectionNotifier
+    IConnectionNotifier connectionNotifier,
+    IPushSender pushSender
 ) : ICommandHandler<AcceptConnectionRequestCommand, Unit>
 {
     public async Task<Unit> Handle(AcceptConnectionRequestCommand command, CancellationToken cancellationToken)
@@ -42,6 +44,19 @@ public class AcceptConnectionRequestHandler(
             RequestId = request.Id,
             UserId = userId
         });
+
+        var accepterName = await dbContext.Users
+            .Where(x => x.Id == userId)
+            .Select(x => x.DisplayName)
+            .SingleAsync(cancellationToken);
+
+        pushSender.Enqueue(
+            [request.RequesterId],
+            new PushMessage(
+                PushChannels.Connections,
+                "Connection accepted",
+                $"{accepterName} accepted your connection request",
+                new Dictionary<string, string> { ["type"] = "connection_accepted", ["userId"] = userId.ToString() }));
 
         return Unit.Value;
     }

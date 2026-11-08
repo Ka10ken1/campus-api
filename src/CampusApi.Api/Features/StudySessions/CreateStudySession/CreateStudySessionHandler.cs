@@ -1,5 +1,6 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Conversations.Realtime;
@@ -17,7 +18,8 @@ public class CreateStudySessionHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IMessagingPolicy messagingPolicy,
-    IChatNotifier chatNotifier
+    IChatNotifier chatNotifier,
+    IPushSender pushSender
 ) : ICommandHandler<CreateStudySessionCommand, Guid>
 {
     public async Task<Guid> Handle(CreateStudySessionCommand command, CancellationToken cancellationToken)
@@ -124,6 +126,24 @@ public class CreateStudySessionHandler(
         if (inviteeIds.Count > 0)
         {
             await chatNotifier.StudySessionInvitedAsync(inviteeIds, new StudySessionInvitedEvent { SessionId = session.Id });
+
+            var inviterName = await dbContext.Users
+                .Where(x => x.Id == userId)
+                .Select(x => x.DisplayName)
+                .SingleAsync(cancellationToken);
+
+            pushSender.Enqueue(
+                inviteeIds,
+                new PushMessage(
+                    PushChannels.Sessions,
+                    "Study session invite",
+                    $"{inviterName} invited you to a study session",
+                    new Dictionary<string, string>
+                    {
+                        ["type"] = "study_session",
+                        ["sessionId"] = session.Id.ToString(),
+                        ["conversationId"] = command.ConversationId.ToString()
+                    }));
         }
 
         return session.Id;
