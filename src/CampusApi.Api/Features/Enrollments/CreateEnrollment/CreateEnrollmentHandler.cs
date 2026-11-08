@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Enrollments.Dtos;
@@ -63,7 +64,14 @@ public class CreateEnrollmentHandler(
 
         dbContext.Enrollments.Add(enrollment);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
+        {
+            throw new ConflictException("You already have an active enrollment.");
+        }
 
         return new EnrollmentResponse
         {

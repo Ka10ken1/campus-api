@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
@@ -100,7 +101,14 @@ public class SendConnectionRequestHandler(
 
         dbContext.ConnectionRequests.Add(request);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
+        {
+            throw new ConflictException("A connection request between you and this user already exists.");
+        }
 
         await NotifyAsync(request.Id, userId, receiverId);
 

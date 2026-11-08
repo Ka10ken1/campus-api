@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
@@ -6,7 +7,6 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Universities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace CampusApi.Api.Features.UniversityEmails.VerifyUniversityEmail;
 
@@ -77,7 +77,7 @@ public class VerifyUniversityEmailHandler(
                     .SetProperty(e => e.CodeExpiresAt, (DateTimeOffset?)null)
                     .SetProperty(e => e.VerificationAttempts, 0), cancellationToken);
         }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
         {
             throw new ConflictException("This university email is already registered.");
         }

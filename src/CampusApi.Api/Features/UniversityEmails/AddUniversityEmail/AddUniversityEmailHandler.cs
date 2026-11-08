@@ -4,12 +4,12 @@ using CampusApi.Data.Entities.Users;
 using System.Net.Mail;
 using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace CampusApi.Api.Features.UniversityEmails.AddUniversityEmail;
 
@@ -75,7 +75,7 @@ public class AddUniversityEmailHandler(
             {
                 await dbContext.SaveChangesAsync(cancellationToken);
             }
-            catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            catch (DbUpdateException e) when (e.IsUniqueViolation())
             {
                 throw new TooManyRequestsException("Please wait before requesting another verification email.");
             }

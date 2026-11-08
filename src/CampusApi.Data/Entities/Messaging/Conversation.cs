@@ -11,6 +11,8 @@ public class Conversation
     public string? Name { get; set; }
     public string? Description { get; set; }
 
+    public string? DirectKey { get; set; }
+
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }
 

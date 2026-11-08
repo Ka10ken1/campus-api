@@ -168,6 +168,14 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
+    options.AddPolicy(nameof(RateLimitPolicy.Reporting), context =>
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0
+        }));
+
     // Each add sends an email and each verify tests a code.
     options.AddPolicy(nameof(RateLimitPolicy.UniversityEmail), context =>
         RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions

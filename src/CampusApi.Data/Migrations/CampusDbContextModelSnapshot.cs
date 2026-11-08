@@ -503,6 +503,11 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<string>("DirectKey")
+                        .HasMaxLength(73)
+                        .HasColumnType("character varying(73)")
+                        .HasColumnName("direct_key");
+
                     b.Property<DateTimeOffset?>("LastMessageAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_message_at");
@@ -525,6 +530,11 @@ namespace CampusApi.Data.Migrations
 
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("ix_conversations_created_by_id");
+
+                    b.HasIndex("DirectKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_conversations_direct_key")
+                        .HasFilter("direct_key IS NOT NULL");
 
                     b.ToTable("conversations", null, t =>
                         {
@@ -604,6 +614,78 @@ namespace CampusApi.Data.Migrations
                     b.ToTable("messages", (string)null);
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.Moderation.UserReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("details");
+
+                    b.Property<string>("MessageBody")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("message_body");
+
+                    b.Property<Guid?>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ReportedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reported_user_id");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reporter_id");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Open")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_reports");
+
+                    b.HasIndex("MessageId")
+                        .HasDatabaseName("ix_user_reports_message_id");
+
+                    b.HasIndex("ReportedUserId")
+                        .HasDatabaseName("ix_user_reports_reported_user_id");
+
+                    b.HasIndex("ReporterId")
+                        .HasDatabaseName("ix_user_reports_reporter_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_user_reports_status_created_at");
+
+                    b.ToTable("user_reports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_reports_not_self", "reporter_id <> reported_user_id");
+                        });
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.Enrollment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -655,7 +737,9 @@ namespace CampusApi.Data.Migrations
                         .HasDatabaseName("ix_enrollments_university_email_id");
 
                     b.HasIndex("UserId")
-                        .HasDatabaseName("ix_enrollments_user_id");
+                        .IsUnique()
+                        .HasDatabaseName("ux_enrollments_user_id_active")
+                        .HasFilter("ended_at IS NULL");
 
                     b.HasIndex("UniversityId", "FieldOfStudyId")
                         .HasDatabaseName("ix_enrollments_university_id_field_of_study_id");
@@ -1333,6 +1417,35 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("Conversation");
 
                     b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Moderation.UserReport", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Messaging.Message", "Message")
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_reports_messages_message_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "ReportedUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_reports_users_reported_user_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "Reporter")
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_reports_users_reporter_id");
+
+                    b.Navigation("Message");
+
+                    b.Navigation("ReportedUser");
+
+                    b.Navigation("Reporter");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.Enrollment", b =>
