@@ -323,6 +323,12 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("PairKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("pair_key")
+                        .HasComputedColumnSql("least(requester_id, receiver_id)::text || ':' || greatest(requester_id, receiver_id)::text", true);
+
                     b.Property<Guid>("ReceiverId")
                         .HasColumnType("uuid")
                         .HasColumnName("receiver_id");
@@ -343,6 +349,10 @@ namespace CampusApi.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_connection_requests");
+
+                    b.HasIndex("PairKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_connection_requests_pair");
 
                     b.HasIndex("ReceiverId", "Status")
                         .HasDatabaseName("ix_connection_requests_receiver_id_status");
