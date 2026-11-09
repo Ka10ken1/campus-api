@@ -1,7 +1,6 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
-using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
@@ -9,6 +8,8 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
+using CampusApi.Messaging;
+using CampusApi.Messaging.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.ConnectionRequests.SendConnectionRequest;
@@ -18,7 +19,7 @@ public class SendConnectionRequestHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IConnectionNotifier connectionNotifier,
-    IPushSender pushSender
+    IEventPublisher eventPublisher
 ) : ICommandHandler<SendConnectionRequestCommand, Guid>
 {
     private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(7);
@@ -125,17 +126,10 @@ public class SendConnectionRequestHandler(
             UserId = requesterId
         });
 
-        var requesterName = await dbContext.Users
-            .Where(x => x.Id == requesterId)
-            .Select(x => x.DisplayName)
-            .SingleAsync();
-
-        pushSender.Enqueue(
-            [receiverId],
-            new PushMessage(
-                PushChannels.Connections,
-                "New connection request",
-                $"{requesterName} wants to connect with you",
-                new Dictionary<string, string> { ["type"] = "connection_request", ["userId"] = requesterId.ToString() }));
+        await eventPublisher.PublishAsync(new ConnectionRequestSent
+        {
+            RequesterId = requesterId,
+            ReceiverId = receiverId
+        });
     }
 }

@@ -1,4 +1,4 @@
-namespace CampusApi.Api.Common.Push;
+namespace CampusApi.Worker.PushNotifications;
 
 public class FirebaseOptions
 {

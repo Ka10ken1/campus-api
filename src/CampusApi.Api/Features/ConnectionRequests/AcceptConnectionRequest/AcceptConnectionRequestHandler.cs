@@ -1,12 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
-using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Enums;
+using CampusApi.Messaging;
+using CampusApi.Messaging.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,7 +18,7 @@ public class AcceptConnectionRequestHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IConnectionNotifier connectionNotifier,
-    IPushSender pushSender
+    IEventPublisher eventPublisher
 ) : ICommandHandler<AcceptConnectionRequestCommand, Unit>
 {
     public async Task<Unit> Handle(AcceptConnectionRequestCommand command, CancellationToken cancellationToken)
@@ -45,18 +46,11 @@ public class AcceptConnectionRequestHandler(
             UserId = userId
         });
 
-        var accepterName = await dbContext.Users
-            .Where(x => x.Id == userId)
-            .Select(x => x.DisplayName)
-            .SingleAsync(cancellationToken);
-
-        pushSender.Enqueue(
-            [request.RequesterId],
-            new PushMessage(
-                PushChannels.Connections,
-                "Connection accepted",
-                $"{accepterName} accepted your connection request",
-                new Dictionary<string, string> { ["type"] = "connection_accepted", ["userId"] = userId.ToString() }));
+        await eventPublisher.PublishAsync(new ConnectionRequestAccepted
+        {
+            RequesterId = request.RequesterId,
+            AccepterId = userId
+        });
 
         return Unit.Value;
     }

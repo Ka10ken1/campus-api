@@ -5,7 +5,9 @@ using System.Threading.RateLimiting;
 using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.FileStorage;
-using CampusApi.Api.Common.Push;
+using CampusApi.Messaging;
+using Hangfire;
+using Hangfire.PostgreSql;
 using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Common.Security;
@@ -131,7 +133,15 @@ builder.Services
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IUserIdProvider, SubjectUserIdProvider>();
-builder.Services.AddPush(builder.Configuration);
+builder.Services.AddEventPublisher(builder.Configuration);
+
+// The worker runs the jobs; the API only reads their storage for the dashboard.
+builder.Services.AddHangfire(configuration => configuration
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
+
 builder.Services.AddScoped<IChatNotifier, ChatNotifier>();
 builder.Services.AddScoped<IConnectionNotifier, ConnectionNotifier>();
 
@@ -200,6 +210,9 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Campus API v1"));
+
+    // Only reachable from the machine running the API; there's no admin role to protect it in production yet.
+    app.UseHangfireDashboard("/hangfire");
 }
 
 app.UseHttpsRedirection();

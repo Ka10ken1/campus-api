@@ -1,6 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
-using CampusApi.Api.Common.Push;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Conversations.Realtime;
@@ -9,6 +8,8 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
+using CampusApi.Messaging;
+using CampusApi.Messaging.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudySessions.CreateStudySession;
@@ -19,7 +20,7 @@ public class CreateStudySessionHandler(
     ICurrentUser currentUser,
     IMessagingPolicy messagingPolicy,
     IChatNotifier chatNotifier,
-    IPushSender pushSender
+    IEventPublisher eventPublisher
 ) : ICommandHandler<CreateStudySessionCommand, Guid>
 {
     public async Task<Guid> Handle(CreateStudySessionCommand command, CancellationToken cancellationToken)
@@ -127,23 +128,13 @@ public class CreateStudySessionHandler(
         {
             await chatNotifier.StudySessionInvitedAsync(inviteeIds, new StudySessionInvitedEvent { SessionId = session.Id });
 
-            var inviterName = await dbContext.Users
-                .Where(x => x.Id == userId)
-                .Select(x => x.DisplayName)
-                .SingleAsync(cancellationToken);
-
-            pushSender.Enqueue(
-                inviteeIds,
-                new PushMessage(
-                    PushChannels.Sessions,
-                    "Study session invite",
-                    $"{inviterName} invited you to a study session",
-                    new Dictionary<string, string>
-                    {
-                        ["type"] = "study_session",
-                        ["sessionId"] = session.Id.ToString(),
-                        ["conversationId"] = command.ConversationId.ToString()
-                    }));
+            await eventPublisher.PublishAsync(new StudySessionInvited
+            {
+                SessionId = session.Id,
+                ConversationId = command.ConversationId,
+                InviterId = userId,
+                InviteeIds = inviteeIds
+            });
         }
 
         return session.Id;

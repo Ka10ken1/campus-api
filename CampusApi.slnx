@@ -2,5 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/CampusApi.Api/CampusApi.Api.csproj" />
     <Project Path="src/CampusApi.Data/CampusApi.Data.csproj" />
+    <Project Path="src/CampusApi.Messaging/CampusApi.Messaging.csproj" />
+    <Project Path="src/CampusApi.Worker/CampusApi.Worker.csproj" />
   </Folder>
 </Solution>
