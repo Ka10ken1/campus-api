@@ -3,6 +3,8 @@ using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
+using CampusApi.Data.Entities.Moderation;
+using CampusApi.Data.Entities.Notifications;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +33,8 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<CalendarEvent> CalendarEvents { get; set; }
     public DbSet<StudySession> StudySessions { get; set; }
     public DbSet<StudySessionParticipant> StudySessionParticipants { get; set; }
+    public DbSet<UserReport> UserReports { get; set; }
+    public DbSet<DeviceToken> DeviceTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

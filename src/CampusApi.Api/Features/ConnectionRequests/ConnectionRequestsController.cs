@@ -5,6 +5,7 @@ using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.GetConnectionRequests;
 using CampusApi.Api.Features.ConnectionRequests.GetConnections;
 using CampusApi.Api.Features.ConnectionRequests.RemoveConnection;
+using CampusApi.Api.Features.ConnectionRequests.RestoreConnectionRequest;
 using CampusApi.Api.Features.ConnectionRequests.SendConnectionRequest;
 using CampusApi.Data.Enums;
 using MediatR;
@@ -66,6 +67,14 @@ public class ConnectionRequestsController(
     public async Task<IActionResult> DeclineConnectionRequest(Guid id, CancellationToken cancellationToken)
     {
         await sender.Send(new DeclineConnectionRequestCommand(id), cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpPost("connection-requests/{id:guid}/restore")]
+    public async Task<IActionResult> RestoreConnectionRequest(Guid id, CancellationToken cancellationToken)
+    {
+        await sender.Send(new RestoreConnectionRequestCommand(id), cancellationToken);
 
         return NoContent();
     }

@@ -6,6 +6,8 @@ using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Enums;
+using CampusApi.Messaging;
+using CampusApi.Messaging.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +17,8 @@ public class AcceptConnectionRequestHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IConnectionNotifier connectionNotifier
+    IConnectionNotifier connectionNotifier,
+    IEventPublisher eventPublisher
 ) : ICommandHandler<AcceptConnectionRequestCommand, Unit>
 {
     public async Task<Unit> Handle(AcceptConnectionRequestCommand command, CancellationToken cancellationToken)
@@ -41,6 +44,12 @@ public class AcceptConnectionRequestHandler(
         {
             RequestId = request.Id,
             UserId = userId
+        });
+
+        await eventPublisher.PublishAsync(new ConnectionRequestAccepted
+        {
+            RequesterId = request.RequesterId,
+            AccepterId = userId
         });
 
         return Unit.Value;
