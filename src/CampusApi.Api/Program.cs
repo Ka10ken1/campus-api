@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -7,6 +8,7 @@ using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.FileStorage;
 using CampusApi.Messaging;
 using Hangfire;
+using Microsoft.AspNetCore.HttpOverrides;
 using Hangfire.PostgreSql;
 using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.RateLimiting;
@@ -40,18 +42,7 @@ var jwtSection = builder.Configuration.GetSection("Jwt");
 var jwtOptions = jwtSection.Get<JwtOptions>()
     ?? throw new InvalidOperationException("Configuration section 'Jwt' is missing.");
 
-if (string.IsNullOrWhiteSpace(jwtOptions.SigningKey))
-{
-    throw new InvalidOperationException("'Jwt:SigningKey' is not configured.");
-}
-
-// HS256 is only as strong as its key, and a short one can be guessed offline from a single token.
-const int MinSigningKeyBytes = 32;
-
-if (Encoding.UTF8.GetByteCount(jwtOptions.SigningKey) < MinSigningKeyBytes)
-{
-    throw new InvalidOperationException($"'Jwt:SigningKey' must be at least {MinSigningKeyBytes} bytes long.");
-}
+JwtKeyRules.Validate(jwtOptions.SigningKey, builder.Environment.IsDevelopment());
 
 builder.Services.Configure<JwtOptions>(jwtSection);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -198,13 +189,42 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+// Behind a reverse proxy the caller's address arrives in X-Forwarded-For. It is only trusted from the
+// proxies listed here, because anyone else could send the header themselves to dodge the rate limits.
+var forwardedHeaders = builder.Configuration.GetSection("ForwardedHeaders");
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+
+    foreach (var proxy in forwardedHeaders.GetSection("KnownProxies").Get<string[]>() ?? [])
+    {
+        options.KnownProxies.Add(IPAddress.Parse(proxy));
+    }
+
+    foreach (var network in forwardedHeaders.GetSection("KnownNetworks").Get<string[]>() ?? [])
+    {
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    }
+});
+
+builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(180));
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
+app.UseSecurityHeaders();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 if (app.Environment.IsDevelopment())
 {
