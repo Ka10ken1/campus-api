@@ -65,23 +65,21 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         }
     }
 
-    public async Task CopyObjectAsync(string bucketKey, string sourceKey, string destinationKey, CancellationToken cancellationToken)
+    public async Task CopyObjectAsync(string sourceBucketKey, string sourceKey, string destinationBucketKey, string destinationKey, CancellationToken cancellationToken)
     {
-        var bucketName = BucketName(bucketKey);
-
         try
         {
             await _client.CopyObjectAsync(new CopyObjectRequest
             {
-                SourceBucket = bucketName,
+                SourceBucket = BucketName(sourceBucketKey),
                 SourceKey = sourceKey,
-                DestinationBucket = bucketName,
+                DestinationBucket = BucketName(destinationBucketKey),
                 DestinationKey = destinationKey
             }, cancellationToken);
         }
         catch (AmazonS3Exception e)
         {
-            LogFailure(e, "COPY", bucketKey, sourceKey);
+            LogFailure(e, "COPY", sourceBucketKey, sourceKey);
 
             throw;
         }

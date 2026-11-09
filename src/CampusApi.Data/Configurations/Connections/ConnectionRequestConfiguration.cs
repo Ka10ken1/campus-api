@@ -14,6 +14,10 @@ public class ConnectionRequestConfiguration : IEntityTypeConfiguration<Connectio
 
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
 
+        builder.Property<string>("PairKey")
+            .HasComputedColumnSql("least(requester_id, receiver_id)::text || ':' || greatest(requester_id, receiver_id)::text", stored: true);
+
+        builder.HasIndex("PairKey").IsUnique().HasDatabaseName("ux_connection_requests_pair");
         builder.HasIndex(x => new { x.RequesterId, x.ReceiverId }).IsUnique();
         builder.HasIndex(x => new { x.ReceiverId, x.Status });
         builder.HasIndex(x => new { x.RequesterId, x.Status });

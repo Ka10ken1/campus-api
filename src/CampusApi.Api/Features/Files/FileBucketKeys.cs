@@ -4,6 +4,7 @@ public static class FileBucketKeys
 {
     public const string Avatars = "avatars";
 
-    // Uploads land here first; only a validated copy is moved to the real key, so a reused upload URL can't alter it.
-    public static string Staging(string storageKey) => $"staging/{storageKey}";
+    // A private bucket of its own. Uploads land here first and only a validated copy is moved to the real
+    // bucket, so a reused upload URL can't alter it and unchecked files are never publicly readable.
+    public const string Staging = "staging";
 }
