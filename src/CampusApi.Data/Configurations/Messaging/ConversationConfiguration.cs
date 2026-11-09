@@ -16,6 +16,9 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
         builder.Property(x => x.Type).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ConversationType.Direct);
         builder.Property(x => x.Name).HasMaxLength(100);
         builder.Property(x => x.Description).HasMaxLength(500);
+        builder.Property(x => x.DirectKey).HasMaxLength(73);
+
+        builder.HasIndex(x => x.DirectKey).IsUnique().HasFilter("direct_key IS NOT NULL");
 
         builder.HasOne(x => x.CreatedBy)
             .WithMany()

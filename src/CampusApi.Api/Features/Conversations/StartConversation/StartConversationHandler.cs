@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
@@ -32,13 +33,11 @@ public class StartConversationHandler(
             EntityNotFoundException.Throw(nameof(User), command.UserId);
         }
 
-        var existingId = await dbContext.Conversations
-            .Where(x => x.Type == ConversationType.Direct
-                && x.Participants.Count == 2
-                && x.Participants.Any(p => p.UserId == userId)
-                && x.Participants.Any(p => p.UserId == command.UserId))
-            .Select(x => (Guid?)x.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+        var directKey = string.CompareOrdinal(userId.ToString(), command.UserId.ToString()) < 0
+            ? $"{userId}:{command.UserId}"
+            : $"{command.UserId}:{userId}";
+
+        var existingId = await FindDirectAsync(directKey, cancellationToken);
 
         if (existingId is not null)
         {
@@ -55,6 +54,7 @@ public class StartConversationHandler(
         var conversation = new Conversation
         {
             Id = Guid.CreateVersion7(now),
+            DirectKey = directKey,
             CreatedAt = now,
             Participants =
             [
@@ -64,8 +64,27 @@ public class StartConversationHandler(
         };
 
         dbContext.Conversations.Add(conversation);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
+        {
+            dbContext.Entry(conversation).State = EntityState.Detached;
+
+            return await FindDirectAsync(directKey, cancellationToken)
+                ?? throw new ConflictException("Couldn't start the conversation. Please try again.");
+        }
 
         return conversation.Id;
+    }
+
+    private Task<Guid?> FindDirectAsync(string directKey, CancellationToken cancellationToken)
+    {
+        return dbContext.Conversations
+            .Where(x => x.DirectKey == directKey)
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

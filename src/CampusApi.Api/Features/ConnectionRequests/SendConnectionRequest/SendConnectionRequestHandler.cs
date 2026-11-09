@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
@@ -7,6 +8,8 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
+using CampusApi.Messaging;
+using CampusApi.Messaging.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.ConnectionRequests.SendConnectionRequest;
@@ -15,10 +18,11 @@ public class SendConnectionRequestHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IConnectionNotifier connectionNotifier
+    IConnectionNotifier connectionNotifier,
+    IEventPublisher eventPublisher
 ) : ICommandHandler<SendConnectionRequestCommand, Guid>
 {
-    private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(30);
+    private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(7);
 
     public async Task<Guid> Handle(SendConnectionRequestCommand command, CancellationToken cancellationToken)
     {
@@ -100,19 +104,32 @@ public class SendConnectionRequestHandler(
 
         dbContext.ConnectionRequests.Add(request);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
+        {
+            throw new ConflictException("A connection request between you and this user already exists.");
+        }
 
         await NotifyAsync(request.Id, userId, receiverId);
 
         return request.Id;
     }
 
-    private Task NotifyAsync(Guid requestId, Guid requesterId, Guid receiverId)
+    private async Task NotifyAsync(Guid requestId, Guid requesterId, Guid receiverId)
     {
-        return connectionNotifier.RequestReceivedAsync(receiverId, new ConnectionRequestEvent
+        await connectionNotifier.RequestReceivedAsync(receiverId, new ConnectionRequestEvent
         {
             RequestId = requestId,
             UserId = requesterId
+        });
+
+        await eventPublisher.PublishAsync(new ConnectionRequestSent
+        {
+            RequesterId = requesterId,
+            ReceiverId = receiverId
         });
     }
 }

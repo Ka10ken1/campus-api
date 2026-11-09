@@ -6,5 +6,6 @@ public enum RateLimitPolicy
 {
     Auth,
     UniversityEmail,
-    Scheduling
+    Scheduling,
+    Reporting
 }

@@ -6,6 +6,8 @@ using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
+using CampusApi.Messaging;
+using CampusApi.Messaging.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.SendMessage;
@@ -15,7 +17,8 @@ public class SendMessageHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IMessagingPolicy messagingPolicy,
-    IChatNotifier chatNotifier
+    IChatNotifier chatNotifier,
+    IEventPublisher eventPublisher
 ) : ICommandHandler<SendMessageCommand, MessageResponse>
 {
     private const int BodyMaxLength = 2000;
@@ -81,6 +84,14 @@ public class SendMessageHandler(
 
         // The sender is included so their other devices update too.
         await chatNotifier.MessageSentAsync([..recipientIds, userId], response);
+
+        await eventPublisher.PublishAsync(new MessageSent
+        {
+            ConversationId = command.ConversationId,
+            SenderId = userId,
+            RecipientIds = recipientIds,
+            Body = body
+        });
 
         return response;
     }

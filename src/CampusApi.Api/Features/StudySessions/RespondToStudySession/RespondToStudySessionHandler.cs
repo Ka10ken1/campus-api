@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
@@ -6,7 +7,6 @@ using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace CampusApi.Api.Features.StudySessions.RespondToStudySession;
 
@@ -33,8 +33,7 @@ public class RespondToStudySessionHandler(
 
                 return Unit.Value;
             }
-            catch (DbUpdateException e) when (attempt < MaxSaveAttempts
-                && e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            catch (DbUpdateException e) when (attempt < MaxSaveAttempts && e.IsUniqueViolation())
             {
                 dbContext.ChangeTracker.Clear();
             }
