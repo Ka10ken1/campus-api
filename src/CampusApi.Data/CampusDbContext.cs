@@ -36,6 +36,7 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<StudySessionParticipant> StudySessionParticipants { get; set; }
     public DbSet<UserReport> UserReports { get; set; }
     public DbSet<DeviceToken> DeviceTokens { get; set; }
+    public DbSet<AdminAction> AdminActions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

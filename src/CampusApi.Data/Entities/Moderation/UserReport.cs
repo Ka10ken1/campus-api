@@ -25,4 +25,9 @@ public class UserReport
     public UserReportStatus Status { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
+
+    public Guid? ReviewedById { get; set; }
+    public User? ReviewedBy { get; set; }
+
+    public string? ReviewNote { get; set; }
 }

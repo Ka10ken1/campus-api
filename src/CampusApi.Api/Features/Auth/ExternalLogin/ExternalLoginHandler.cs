@@ -59,6 +59,15 @@ public class ExternalLoginHandler(
         }
         else
         {
+            var suspended = await dbContext.Users
+                .IgnoreQueryFilters()
+                .AnyAsync(x => x.Id == login.UserId && x.SuspendedAt != null, cancellationToken);
+
+            if (suspended)
+            {
+                throw new ForbiddenException("This account has been suspended.");
+            }
+
             // Signing in again reactivates a deactivated account.
             await dbContext.Users
                 .IgnoreQueryFilters()
