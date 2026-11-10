@@ -1,0 +1,10 @@
+groups:
+  - name: campus-logs
+    rules:
+      - alert: ErrorsInLogs
+        expr: sum by (service_name) (count_over_time({service_name=~"campus-api|campus-worker"} | detected_level="error" [5m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service_name }} logged errors in the last 5 minutes"

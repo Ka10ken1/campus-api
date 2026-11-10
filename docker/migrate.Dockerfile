@@ -7,11 +7,13 @@ ENV PATH="${PATH}:/root/.dotnet/tools"
 COPY src/CampusApi.Api/CampusApi.Api.csproj src/CampusApi.Api/
 COPY src/CampusApi.Data/CampusApi.Data.csproj src/CampusApi.Data/
 COPY src/CampusApi.Messaging/CampusApi.Messaging.csproj src/CampusApi.Messaging/
+COPY src/CampusApi.Observability/CampusApi.Observability.csproj src/CampusApi.Observability/
 RUN dotnet restore src/CampusApi.Api/CampusApi.Api.csproj
 
 COPY src/CampusApi.Api src/CampusApi.Api
 COPY src/CampusApi.Data src/CampusApi.Data
 COPY src/CampusApi.Messaging src/CampusApi.Messaging
+COPY src/CampusApi.Observability src/CampusApi.Observability
 RUN dotnet build src/CampusApi.Api/CampusApi.Api.csproj -c Release --no-restore
 
 ENTRYPOINT ["dotnet", "ef", "database", "update", "--no-build", "--configuration", "Release", "--project", "src/CampusApi.Data", "--startup-project", "src/CampusApi.Api"]
