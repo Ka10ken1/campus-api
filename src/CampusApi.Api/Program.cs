@@ -21,6 +21,7 @@ using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +72,11 @@ if (string.IsNullOrWhiteSpace(fileStorageOptions.Endpoint)
 
 builder.Services.Configure<FileStorageOptions>(fileStorageSection);
 builder.Services.AddSingleton<IFileStorage, S3FileStorage>();
+
+builder.Services.AddScoped<IAuthorizationHandler, AdminAuthorizationHandler>();
+builder.Services.AddAuthorization(options => options.AddPolicy(AdminPolicy.Name, policy => policy
+    .RequireAuthenticatedUser()
+    .AddRequirements(new AdminRequirement())));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.git/
+.vs/
+.idea/
+tests/
+docker/
+secrets/
+.env
+.env.*
+*.md

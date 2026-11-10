@@ -17,6 +17,7 @@ public class UserReportConfiguration : IEntityTypeConfiguration<UserReport>
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).HasDefaultValue(UserReportStatus.Open);
         builder.Property(x => x.Details).HasMaxLength(1000);
         builder.Property(x => x.MessageBody).HasMaxLength(2000);
+        builder.Property(x => x.ReviewNote).HasMaxLength(1000);
 
         builder.HasIndex(x => new { x.Status, x.CreatedAt });
 
@@ -29,6 +30,11 @@ public class UserReportConfiguration : IEntityTypeConfiguration<UserReport>
             .WithMany()
             .HasForeignKey(x => x.ReportedUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.ReviewedBy)
+            .WithMany()
+            .HasForeignKey(x => x.ReviewedById)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(x => x.Message)
             .WithMany()
