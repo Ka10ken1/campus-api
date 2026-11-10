@@ -1,0 +1,42 @@
+groups:
+  - name: campus
+    rules:
+      - alert: ErrorQueueNotEmpty
+        expr: sum by (queue) (rabbitmq_detailed_queue_messages{queue=~".*_error"}) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Messages are stuck in {{ $labels.queue }}"
+
+      - alert: QueueBacklog
+        expr: sum by (queue) (rabbitmq_detailed_queue_messages_ready{queue!~".*_error"}) > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.queue }} has more than 100 unprocessed messages"
+
+      - alert: HangfireJobsFailing
+        expr: max(hangfire_jobs{state="failed"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hangfire has failed jobs"
+
+      - alert: ApiServerErrors
+        expr: sum(rate(http_server_request_duration_seconds_count{job="campus-api", http_response_status_code=~"5.."}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The API is returning 5xx responses"
+
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} can't be scraped"
