@@ -1,0 +1,105 @@
+x-database-connection: &database-connection
+  ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+
+x-rabbitmq: &rabbitmq
+  RabbitMq__Host: rabbitmq
+  RabbitMq__UserName: ${RABBITMQ_USER}
+  RabbitMq__Password: ${RABBITMQ_PASSWORD}
+
+x-api-environment: &api-environment
+  <<: [*database-connection, *rabbitmq]
+  ASPNETCORE_ENVIRONMENT: Production
+  Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
+  Google__ClientIds__0: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID}
+  FileStorage__Endpoint: ${FILE_STORAGE_ENDPOINT:?set FILE_STORAGE_ENDPOINT}
+  FileStorage__AccessKeyId: ${FILE_STORAGE_ACCESS_KEY_ID:?set FILE_STORAGE_ACCESS_KEY_ID}
+  FileStorage__SecretAccessKey: ${FILE_STORAGE_SECRET_ACCESS_KEY:?set FILE_STORAGE_SECRET_ACCESS_KEY}
+  FileStorage__PublicUrlTemplate: ${FILE_STORAGE_PUBLIC_URL_TEMPLATE:?set FILE_STORAGE_PUBLIC_URL_TEMPLATE}
+  ForwardedHeaders__KnownNetworks__0: ${PROXY_NETWORK:-172.16.0.0/12}
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/migrate.Dockerfile
+    restart: "no"
+    environment: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*database-connection, *rabbitmq]
+      DOTNET_ENVIRONMENT: Production
+      Email__Host: ${EMAIL_HOST:?set EMAIL_HOST}
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__Username: ${EMAIL_USERNAME}
+      Email__Password: ${EMAIL_PASSWORD}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:?set EMAIL_FROM_ADDRESS}
+      Email__FromName: ${EMAIL_FROM_NAME:-Campus}
+      Firebase__CredentialsPath: /run/secrets/firebase_credentials
+    secrets:
+      - firebase_credentials
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+secrets:
+  firebase_credentials:
+    file: ./secrets/firebase-credentials.json
+
+volumes:
+  postgres-data:
+  rabbitmq-data:

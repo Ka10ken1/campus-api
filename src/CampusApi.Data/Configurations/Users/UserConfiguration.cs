@@ -30,6 +30,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(20)
             .HasDefaultValue(MessagePermission.Everyone);
 
+        builder.Property(x => x.Role)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(UserRole.User);
+
         builder.Property(x => x.MediaStoreId).HasDefaultValueSql("gen_random_uuid()");
 
         builder.HasIndex(x => x.MediaStoreId).IsUnique();

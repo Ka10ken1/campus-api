@@ -624,6 +624,55 @@ namespace CampusApi.Data.Migrations
                     b.ToTable("messages", (string)null);
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.Moderation.AdminAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("admin_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("ReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("report_id");
+
+                    b.Property<Guid>("TargetUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_user_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_admin_actions");
+
+                    b.HasIndex("ReportId")
+                        .HasDatabaseName("ix_admin_actions_report_id");
+
+                    b.HasIndex("TargetUserId")
+                        .HasDatabaseName("ix_admin_actions_target_user_id");
+
+                    b.HasIndex("AdminId", "CreatedAt")
+                        .HasDatabaseName("ix_admin_actions_admin_id_created_at");
+
+                    b.ToTable("admin_actions", (string)null);
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Moderation.UserReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -663,9 +712,18 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reporter_id");
 
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("review_note");
+
                     b.Property<DateTimeOffset?>("ReviewedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -686,6 +744,9 @@ namespace CampusApi.Data.Migrations
 
                     b.HasIndex("ReporterId")
                         .HasDatabaseName("ix_user_reports_reporter_id");
+
+                    b.HasIndex("ReviewedById")
+                        .HasDatabaseName("ix_user_reports_reviewed_by_id");
 
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("ix_user_reports_status_created_at");
@@ -1244,6 +1305,18 @@ namespace CampusApi.Data.Migrations
                         .HasDefaultValue("Everyone")
                         .HasColumnName("profile_visibility");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("User")
+                        .HasColumnName("role");
+
+                    b.Property<DateTimeOffset?>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("suspended_at");
+
                     b.HasKey("Id")
                         .HasName("pk_users");
 
@@ -1701,6 +1774,35 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("Sender");
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.Moderation.AdminAction", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_admin_actions_users_admin_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Moderation.UserReport", "Report")
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_admin_actions_user_reports_report_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "TargetUser")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_admin_actions_users_target_user_id");
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Report");
+
+                    b.Navigation("TargetUser");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Moderation.UserReport", b =>
                 {
                     b.HasOne("CampusApi.Data.Entities.Messaging.Message", "Message")
@@ -1723,11 +1825,19 @@ namespace CampusApi.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_user_reports_users_reporter_id");
 
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_reports_users_reviewed_by_id");
+
                     b.Navigation("Message");
 
                     b.Navigation("ReportedUser");
 
                     b.Navigation("Reporter");
+
+                    b.Navigation("ReviewedBy");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Notifications.DeviceToken", b =>

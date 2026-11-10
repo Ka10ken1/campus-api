@@ -1,6 +1,7 @@
 using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
+using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -49,10 +50,21 @@ public class ApiFixture : IAsyncLifetime
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
 
-        return new TestUser(user.Id, displayName, client);
+        return new TestUser(user.Id, displayName, client, tokens.RefreshToken);
     }
 
     public HttpClient CreateAnonymousClient() => _factory.CreateClient();
+
+    public async Task<TestUser> CreateAdminAsync()
+    {
+        var admin = await CreateUserAsync("Admin");
+
+        await UseDbAsync(db => db.Users
+            .Where(x => x.Id == admin.Id)
+            .ExecuteUpdateAsync(x => x.SetProperty(u => u.Role, UserRole.Admin)));
+
+        return admin;
+    }
 
     public async Task UseDbAsync(Func<CampusDbContext, Task> action)
     {

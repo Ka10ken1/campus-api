@@ -20,7 +20,9 @@ public class User
     public List<string> Interests { get; set; } = [];
     public ProfileVisibility ProfileVisibility { get; set; }
     public MessagePermission MessagePermission { get; set; }
+    public UserRole Role { get; set; }
     public bool IsDeactivated { get; set; }
+    public DateTimeOffset? SuspendedAt { get; set; }
     public DateTimeOffset? DeletedOn { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 
