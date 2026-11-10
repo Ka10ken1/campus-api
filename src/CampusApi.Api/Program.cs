@@ -6,8 +6,10 @@ using System.Threading.RateLimiting;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.FileStorage;
 using CampusApi.Messaging;
+using CampusApi.Observability;
 using MassTransit;
 using Hangfire;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Hangfire.PostgreSql;
 using CampusApi.Api.Common.OpenApi;
@@ -28,6 +30,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddObservability("campus-api");
+builder.Services.AddHealthChecks().AddDbContextCheck<CampusDbContext>("database");
 
 // Add services to the container.
 
@@ -235,6 +240,9 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).DisableRateLimiting();
+app.MapHealthChecks("/health/ready").DisableRateLimiting();
 app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();

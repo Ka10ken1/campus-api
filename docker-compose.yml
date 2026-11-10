@@ -67,6 +67,12 @@ services:
     environment: *api-environment
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -81,6 +87,7 @@ services:
     environment:
       <<: [*database-connection, *rabbitmq]
       DOTNET_ENVIRONMENT: Production
+      ASPNETCORE_ENVIRONMENT: Production
       Email__Host: ${EMAIL_HOST:?set EMAIL_HOST}
       Email__Port: ${EMAIL_PORT:-587}
       Email__Username: ${EMAIL_USERNAME}
@@ -90,6 +97,12 @@ services:
       Firebase__CredentialsPath: /run/secrets/firebase_credentials
     secrets:
       - firebase_credentials
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -10,9 +10,7 @@ namespace CampusApi.IntegrationTests.Infrastructure;
 
 public class ApiFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgis/postgis:16-3.4-alpine")
-        .Build();
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgis/postgis:16-3.4-alpine").Build();
 
     private ApiFactory _factory = null!;
 
