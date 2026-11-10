@@ -1,9 +1,7 @@
 namespace CampusApi.Messaging.Events;
 
-public record ConnectionRequestSent : IIntegrationEvent
+public record ConnectionRequestSent
 {
-    public static string RoutingKey => EventRoutingKeys.ConnectionRequestSent;
-
     public required Guid RequesterId { get; init; }
     public required Guid ReceiverId { get; init; }
 }

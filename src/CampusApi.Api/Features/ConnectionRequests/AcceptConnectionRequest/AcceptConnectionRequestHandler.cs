@@ -6,8 +6,8 @@ using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging;
 using CampusApi.Messaging.Events;
+using MassTransit;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +18,7 @@ public class AcceptConnectionRequestHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IConnectionNotifier connectionNotifier,
-    IEventPublisher eventPublisher
+    IPublishEndpoint publishEndpoint
 ) : ICommandHandler<AcceptConnectionRequestCommand, Unit>
 {
     public async Task<Unit> Handle(AcceptConnectionRequestCommand command, CancellationToken cancellationToken)
@@ -38,18 +38,24 @@ public class AcceptConnectionRequestHandler(
         request.Status = ConnectionRequestStatus.Accepted;
         request.RespondedAt = timeProvider.GetUtcNow();
 
+        await publishEndpoint.Publish(new ConnectionRequestAccepted
+        {
+            RequesterId = request.RequesterId,
+            AccepterId = userId
+        }, cancellationToken);
+
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        var accepterName = await dbContext.Users
+            .Where(x => x.Id == userId)
+            .Select(x => x.DisplayName)
+            .SingleAsync(cancellationToken);
 
         await connectionNotifier.RequestAcceptedAsync(request.RequesterId, new ConnectionRequestEvent
         {
             RequestId = request.Id,
-            UserId = userId
-        });
-
-        await eventPublisher.PublishAsync(new ConnectionRequestAccepted
-        {
-            RequesterId = request.RequesterId,
-            AccepterId = userId
+            UserId = userId,
+            DisplayName = accepterName
         });
 
         return Unit.Value;

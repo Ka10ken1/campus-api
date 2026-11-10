@@ -1,0 +1,38 @@
+using CampusApi.Data;
+using CampusApi.Messaging;
+using CampusApi.Messaging.Events;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusApi.Worker.PushNotifications.Consumers;
+
+public class StudySessionInvitedPushConsumer(
+    CampusDbContext dbContext,
+    IPushNotificationSender pushNotificationSender
+) : IEventConsumer<StudySessionInvited>
+{
+    public async Task ConsumeAsync(StudySessionInvited studySessionInvited, CancellationToken cancellationToken)
+    {
+        var inviterName = await dbContext.Users
+            .Where(x => x.Id == studySessionInvited.InviterId)
+            .Select(x => x.DisplayName)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (inviterName is null)
+        {
+            return;
+        }
+
+        var message = new PushMessage(
+            PushChannels.Sessions,
+            "Study session invite",
+            $"{inviterName} invited you to a study session",
+            new Dictionary<string, string>
+            {
+                ["type"] = "study_session",
+                ["sessionId"] = studySessionInvited.SessionId.ToString(),
+                ["conversationId"] = studySessionInvited.ConversationId.ToString()
+            });
+
+        await pushNotificationSender.SendAsync(new PushNotification(studySessionInvited.InviteeIds, message), cancellationToken);
+    }
+}

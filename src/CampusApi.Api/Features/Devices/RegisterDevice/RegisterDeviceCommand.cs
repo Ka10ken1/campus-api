@@ -4,4 +4,4 @@ using MediatR;
 
 namespace CampusApi.Api.Features.Devices.RegisterDevice;
 
-public record RegisterDeviceCommand(string Token, DevicePlatform Platform) : ICommand<Unit>;
+public record RegisterDeviceCommand(string Token, string InstallationId, DevicePlatform Platform) : ICommand<Unit>;

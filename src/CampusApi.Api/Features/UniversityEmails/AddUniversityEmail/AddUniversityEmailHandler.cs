@@ -2,12 +2,13 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
 using System.Net.Mail;
-using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
+using CampusApi.Messaging.Events;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -16,7 +17,7 @@ namespace CampusApi.Api.Features.UniversityEmails.AddUniversityEmail;
 public class AddUniversityEmailHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
-    IEmailSender emailSender,
+    IPublishEndpoint publishEndpoint,
     ICurrentUser currentUser,
     IOptions<UniversityEmailOptions> options
 ) : ICommandHandler<AddUniversityEmailCommand, UniversityEmailResponse>
@@ -51,6 +52,8 @@ public class AddUniversityEmailHandler(
         var code = VerificationCode.Generate();
         var codeLifetime = now.AddMinutes(settings.CodeLifetimeMinutes);
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var universityEmail = await dbContext.UniversityEmails
             .SingleOrDefaultAsync(x => x.UserId == userId && x.NormalizedEmail == normalizedEmail, cancellationToken);
 
@@ -70,15 +73,6 @@ public class AddUniversityEmailHandler(
             universityEmail.VerificationCodeHash = VerificationCode.Hash(universityEmail.Id, code);
 
             dbContext.UniversityEmails.Add(universityEmail);
-
-            try
-            {
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException e) when (e.IsUniqueViolation())
-            {
-                throw new TooManyRequestsException("Please wait before requesting another verification email.");
-            }
         }
         else
         {
@@ -90,7 +84,6 @@ public class AddUniversityEmailHandler(
             var codeHash = VerificationCode.Hash(universityEmail.Id, code);
             var cooldownStart = now.AddSeconds(-settings.ResendCooldownSeconds);
 
-            // Only one of several concurrent resends can pass the cooldown.
             var updated = await dbContext.UniversityEmails
                 .Where(x => x.Id == universityEmail.Id
                     && x.VerifiedAt == null
@@ -107,11 +100,22 @@ public class AddUniversityEmailHandler(
             }
         }
 
-        await emailSender.SendAsync(
-            universityEmail.Email,
-            "Your Campus verification code",
-            $"Your Campus verification code is {code}.{Environment.NewLine}It expires in {settings.CodeLifetimeMinutes} minutes. If you didn't request it, you can ignore this email.",
-            cancellationToken);
+        await publishEndpoint.Publish(new UniversityEmailVerificationRequested
+        {
+            Email = universityEmail.Email,
+            Code = code,
+            CodeLifetimeMinutes = settings.CodeLifetimeMinutes
+        }, cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
+        {
+            throw new TooManyRequestsException("Please wait before requesting another verification email.");
+        }
 
         return new UniversityEmailResponse
         {

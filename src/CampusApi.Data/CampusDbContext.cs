@@ -7,6 +7,7 @@ using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Notifications;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Data;
@@ -41,5 +42,9 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
         modelBuilder.HasPostgresExtension("postgis");
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CampusDbContext).Assembly);
+
+        modelBuilder.AddInboxStateEntity(entity => entity.ToTable("inbox_states"));
+        modelBuilder.AddOutboxMessageEntity(entity => entity.ToTable("outbox_messages"));
+        modelBuilder.AddOutboxStateEntity(entity => entity.ToTable("outbox_states"));
     }
 }

@@ -1,6 +1,6 @@
 using MailKit.Security;
 
-namespace CampusApi.Api.Common.Email;
+namespace CampusApi.Worker.Email;
 
 public class EmailOptions
 {

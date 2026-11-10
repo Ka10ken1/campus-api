@@ -1,9 +1,7 @@
 namespace CampusApi.Messaging.Events;
 
-public record StudySessionInvited : IIntegrationEvent
+public record StudySessionInvited
 {
-    public static string RoutingKey => EventRoutingKeys.StudySessionInvited;
-
     public required Guid SessionId { get; init; }
     public required Guid ConversationId { get; init; }
     public required Guid InviterId { get; init; }

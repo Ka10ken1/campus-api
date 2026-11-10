@@ -3,10 +3,10 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
-using CampusApi.Api.Common.Email;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.FileStorage;
 using CampusApi.Messaging;
+using MassTransit;
 using Hangfire;
 using Microsoft.AspNetCore.HttpOverrides;
 using Hangfire.PostgreSql;
@@ -59,22 +59,6 @@ builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
 
 builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSection("UniversityEmail"));
 
-var emailSection = builder.Configuration.GetSection("Email");
-var emailOptions = emailSection.Get<EmailOptions>() ?? new EmailOptions();
-
-if (string.IsNullOrWhiteSpace(emailOptions.Host))
-{
-    throw new InvalidOperationException("'Email:Host' is not configured.");
-}
-
-if (string.IsNullOrWhiteSpace(emailOptions.FromAddress))
-{
-    throw new InvalidOperationException("'Email:FromAddress' is not configured.");
-}
-
-builder.Services.Configure<EmailOptions>(emailSection);
-builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
-
 var fileStorageSection = builder.Configuration.GetSection("FileStorage");
 var fileStorageOptions = fileStorageSection.Get<FileStorageOptions>() ?? new FileStorageOptions();
 
@@ -124,9 +108,15 @@ builder.Services
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IUserIdProvider, SubjectUserIdProvider>();
-builder.Services.AddEventPublisher(builder.Configuration);
+builder.Services.AddEventBus(builder.Configuration, bus =>
+{
+    bus.AddEntityFrameworkOutbox<CampusDbContext>(outbox =>
+    {
+        outbox.UsePostgres();
+        outbox.UseBusOutbox();
+    });
+});
 
-// The worker runs the jobs; the API only reads their storage for the dashboard.
 builder.Services.AddHangfire(configuration => configuration
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
     .UseSimpleAssemblyNameTypeSerializer()
@@ -189,8 +179,6 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
-// Behind a reverse proxy the caller's address arrives in X-Forwarded-For. It is only trusted from the
-// proxies listed here, because anyone else could send the header themselves to dodge the rate limits.
 var forwardedHeaders = builder.Configuration.GetSection("ForwardedHeaders");
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -231,7 +219,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Campus API v1"));
 
-    // Only reachable from the machine running the API; there's no admin role to protect it in production yet.
     app.UseHangfireDashboard("/hangfire");
 }
 

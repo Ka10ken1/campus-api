@@ -1,4 +1,4 @@
-namespace CampusApi.Api.Common.Email;
+namespace CampusApi.Worker.Email;
 
 public interface IEmailSender
 {

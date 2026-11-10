@@ -4,10 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Worker.PushNotifications;
 
-public class FirebasePushSender(
+public class FirebasePushNotificationSender(
     CampusDbContext dbContext,
-    ILogger<FirebasePushSender> logger
-) : IPushSender
+    ILogger<FirebasePushNotificationSender> logger
+) : IPushNotificationSender
 {
     private const int BatchSize = 500;
 

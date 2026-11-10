@@ -17,7 +17,7 @@ public class DevicesController(
     [HttpPut]
     public async Task<IActionResult> RegisterDevice(RegisterDeviceRequest request, CancellationToken cancellationToken)
     {
-        await sender.Send(new RegisterDeviceCommand(request.Token, request.Platform), cancellationToken);
+        await sender.Send(new RegisterDeviceCommand(request.Token, request.InstallationId, request.Platform), cancellationToken);
 
         return NoContent();
     }
