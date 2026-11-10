@@ -241,3 +241,5 @@ static string PartitionKey(HttpContext context)
         ? $"user:{userId}"
         : $"ip:{context.Connection.RemoteIpAddress}";
 }
+
+public partial class Program;
