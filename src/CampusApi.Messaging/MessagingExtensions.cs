@@ -1,3 +1,4 @@
+using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -5,29 +6,36 @@ namespace CampusApi.Messaging;
 
 public static class MessagingExtensions
 {
-    public static IServiceCollection AddEventPublisher(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddEventBus(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        Action<IBusRegistrationConfigurator>? configure = null)
     {
-        var section = configuration.GetSection("RabbitMq");
+        var options = configuration.GetSection("RabbitMq").Get<RabbitMqOptions>() ?? new RabbitMqOptions();
 
-        services.Configure<RabbitMqOptions>(section);
-
-        if (section.Get<RabbitMqOptions>()?.IsConfigured == true)
+        return services.AddMassTransit(bus =>
         {
-            services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
-        }
-        else
-        {
-            services.AddSingleton<IEventPublisher, NoOpEventPublisher>();
-        }
+            bus.SetKebabCaseEndpointNameFormatter();
+            configure?.Invoke(bus);
 
-        return services;
-    }
+            if (!options.IsConfigured)
+            {
+                bus.UsingInMemory((context, inMemory) => inMemory.ConfigureEndpoints(context));
 
-    public static IServiceCollection AddQueueConsumer(this IServiceCollection services, IConfiguration configuration)
-    {
-        services.Configure<RabbitMqOptions>(configuration.GetSection("RabbitMq"));
-        services.AddSingleton<QueueConsumer>();
+                return;
+            }
 
-        return services;
+            bus.UsingRabbitMq((context, rabbitMq) =>
+            {
+                rabbitMq.Host(options.Host, options.Port, options.VirtualHost, host =>
+                {
+                    host.Username(options.UserName);
+                    host.Password(options.Password);
+                });
+
+                rabbitMq.UseMessageRetry(retry => retry.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2)));
+                rabbitMq.ConfigureEndpoints(context);
+            });
+        });
     }
 }

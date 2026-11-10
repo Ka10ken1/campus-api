@@ -11,6 +11,7 @@ public class DeviceToken
     public User? User { get; set; }
 
     public required string Token { get; set; }
+    public string? InstallationId { get; set; }
     public DevicePlatform Platform { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

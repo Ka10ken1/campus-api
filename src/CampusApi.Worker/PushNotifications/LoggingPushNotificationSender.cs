@@ -1,6 +1,6 @@
 namespace CampusApi.Worker.PushNotifications;
 
-public class LoggingPushSender(ILogger<LoggingPushSender> logger) : IPushSender
+public class LoggingPushNotificationSender(ILogger<LoggingPushNotificationSender> logger) : IPushNotificationSender
 {
     public Task SendAsync(PushNotification notification, CancellationToken cancellationToken)
     {

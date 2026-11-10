@@ -8,8 +8,8 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging;
 using CampusApi.Messaging.Events;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudySessions.CreateStudySession;
@@ -20,7 +20,7 @@ public class CreateStudySessionHandler(
     ICurrentUser currentUser,
     IMessagingPolicy messagingPolicy,
     IChatNotifier chatNotifier,
-    IEventPublisher eventPublisher
+    IPublishEndpoint publishEndpoint
 ) : ICommandHandler<CreateStudySessionCommand, Guid>
 {
     public async Task<Guid> Handle(CreateStudySessionCommand command, CancellationToken cancellationToken)
@@ -122,19 +122,22 @@ public class CreateStudySessionHandler(
 
         dbContext.StudySessions.Add(session);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
-
         if (inviteeIds.Count > 0)
         {
-            await chatNotifier.StudySessionInvitedAsync(inviteeIds, new StudySessionInvitedEvent { SessionId = session.Id });
-
-            await eventPublisher.PublishAsync(new StudySessionInvited
+            await publishEndpoint.Publish(new StudySessionInvited
             {
                 SessionId = session.Id,
                 ConversationId = command.ConversationId,
                 InviterId = userId,
                 InviteeIds = inviteeIds
-            });
+            }, cancellationToken);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (inviteeIds.Count > 0)
+        {
+            await chatNotifier.StudySessionInvitedAsync(inviteeIds, new StudySessionInvitedEvent { SessionId = session.Id });
         }
 
         return session.Id;

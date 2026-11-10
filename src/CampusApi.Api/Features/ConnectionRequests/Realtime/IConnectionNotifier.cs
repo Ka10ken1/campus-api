@@ -6,4 +6,5 @@ public interface IConnectionNotifier
 {
     Task RequestReceivedAsync(Guid receiverId, ConnectionRequestEvent requestEvent);
     Task RequestAcceptedAsync(Guid requesterId, ConnectionRequestEvent requestEvent);
+    Task ConnectionChangedAsync(Guid recipientId, ConnectionChangedEvent changedEvent);
 }

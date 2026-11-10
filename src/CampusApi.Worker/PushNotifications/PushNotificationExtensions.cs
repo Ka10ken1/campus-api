@@ -11,9 +11,7 @@ public static class PushNotificationExtensions
 
         if (!options.IsConfigured)
         {
-            services.AddSingleton<IPushSender, LoggingPushSender>();
-
-            return services;
+            return services.AddSingleton<IPushNotificationSender, LoggingPushNotificationSender>();
         }
 
         var credential = string.IsNullOrWhiteSpace(options.CredentialsJson)
@@ -22,8 +20,6 @@ public static class PushNotificationExtensions
 
         FirebaseApp.Create(new AppOptions { Credential = credential });
 
-        services.AddScoped<IPushSender, FirebasePushSender>();
-
-        return services;
+        return services.AddScoped<IPushNotificationSender, FirebasePushNotificationSender>();
     }
 }

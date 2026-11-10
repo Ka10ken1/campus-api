@@ -8,8 +8,8 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging;
 using CampusApi.Messaging.Events;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.ConnectionRequests.SendConnectionRequest;
@@ -19,7 +19,7 @@ public class SendConnectionRequestHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IConnectionNotifier connectionNotifier,
-    IEventPublisher eventPublisher
+    IPublishEndpoint publishEndpoint
 ) : ICommandHandler<SendConnectionRequestCommand, Guid>
 {
     private static readonly TimeSpan ResendCooldown = TimeSpan.FromDays(7);
@@ -86,9 +86,10 @@ public class SendConnectionRequestHandler(
             outgoing.CreatedAt = now;
             outgoing.RespondedAt = null;
 
+            await PublishRequestSentAsync(userId, receiverId, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            await NotifyAsync(outgoing.Id, userId, receiverId);
+            await NotifyAsync(outgoing.Id, userId, receiverId, cancellationToken);
 
             return outgoing.Id;
         }
@@ -104,6 +105,8 @@ public class SendConnectionRequestHandler(
 
         dbContext.ConnectionRequests.Add(request);
 
+        await PublishRequestSentAsync(userId, receiverId, cancellationToken);
+
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -113,23 +116,32 @@ public class SendConnectionRequestHandler(
             throw new ConflictException("A connection request between you and this user already exists.");
         }
 
-        await NotifyAsync(request.Id, userId, receiverId);
+        await NotifyAsync(request.Id, userId, receiverId, cancellationToken);
 
         return request.Id;
     }
 
-    private async Task NotifyAsync(Guid requestId, Guid requesterId, Guid receiverId)
+    private async Task NotifyAsync(Guid requestId, Guid requesterId, Guid receiverId, CancellationToken cancellationToken)
     {
+        var requesterName = await dbContext.Users
+            .Where(x => x.Id == requesterId)
+            .Select(x => x.DisplayName)
+            .SingleAsync(cancellationToken);
+
         await connectionNotifier.RequestReceivedAsync(receiverId, new ConnectionRequestEvent
         {
             RequestId = requestId,
-            UserId = requesterId
+            UserId = requesterId,
+            DisplayName = requesterName
         });
+    }
 
-        await eventPublisher.PublishAsync(new ConnectionRequestSent
+    private Task PublishRequestSentAsync(Guid requesterId, Guid receiverId, CancellationToken cancellationToken)
+    {
+        return publishEndpoint.Publish(new ConnectionRequestSent
         {
             RequesterId = requesterId,
             ReceiverId = receiverId
-        });
+        }, cancellationToken);
     }
 }
