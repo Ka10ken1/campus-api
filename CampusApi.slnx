@@ -5,4 +5,8 @@
     <Project Path="src/CampusApi.Messaging/CampusApi.Messaging.csproj" />
     <Project Path="src/CampusApi.Worker/CampusApi.Worker.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CampusApi.IntegrationTests/CampusApi.IntegrationTests.csproj" />
+    <Project Path="tests/CampusApi.UnitTests/CampusApi.UnitTests.csproj" />
+  </Folder>
 </Solution>
