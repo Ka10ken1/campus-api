@@ -2,7 +2,7 @@ using MailKit.Net.Smtp;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
-namespace CampusApi.Api.Common.Email;
+namespace CampusApi.Worker.Email;
 
 public class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSender
 {

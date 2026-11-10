@@ -12,5 +12,6 @@ public interface IChatClient
     Task GroupChanged(Guid conversationId);
     Task ConnectionRequestReceived(ConnectionRequestEvent requestEvent);
     Task ConnectionRequestAccepted(ConnectionRequestEvent requestEvent);
+    Task ConnectionChanged(ConnectionChangedEvent changedEvent);
     Task StudySessionInvited(StudySessionInvitedEvent invitedEvent);
 }

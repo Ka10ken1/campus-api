@@ -1,6 +1,6 @@
 namespace CampusApi.Worker.PushNotifications;
 
-public interface IPushSender
+public interface IPushNotificationSender
 {
     Task SendAsync(PushNotification notification, CancellationToken cancellationToken);
 }

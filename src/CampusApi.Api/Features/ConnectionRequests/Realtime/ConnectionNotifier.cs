@@ -15,4 +15,9 @@ public class ConnectionNotifier(IHubContext<ChatHub, IChatClient> hubContext) : 
     {
         return hubContext.Clients.User(requesterId.ToString()).ConnectionRequestAccepted(requestEvent);
     }
+
+    public Task ConnectionChangedAsync(Guid recipientId, ConnectionChangedEvent changedEvent)
+    {
+        return hubContext.Clients.User(recipientId.ToString()).ConnectionChanged(changedEvent);
+    }
 }

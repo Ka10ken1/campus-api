@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Devices.RegisterDevice;
 
-public class RegisterDeviceHandler(
+public partial class RegisterDeviceHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser
@@ -18,14 +19,23 @@ public class RegisterDeviceHandler(
 {
     private const int TokenMaxLength = 512;
 
+    [GeneratedRegex("^[A-Za-z0-9-]{32,64}$")]
+    private static partial Regex InstallationIdPattern();
+
     public async Task<Unit> Handle(RegisterDeviceCommand command, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
         var token = command.Token?.Trim();
+        var installationId = command.InstallationId?.Trim();
 
         if (string.IsNullOrEmpty(token) || token.Length > TokenMaxLength)
         {
             throw new BadRequestException("Invalid device token.");
+        }
+
+        if (string.IsNullOrEmpty(installationId) || !InstallationIdPattern().IsMatch(installationId))
+        {
+            throw new BadRequestException("Invalid installation id.");
         }
 
         if (!Enum.IsDefined(command.Platform))
@@ -35,28 +45,31 @@ public class RegisterDeviceHandler(
 
         var now = timeProvider.GetUtcNow();
 
-        // A token belongs to one device, so signing in as someone else on it moves it to them.
-        var updated = await dbContext.DeviceTokens
-            .Where(x => x.Token == token)
-            .ExecuteUpdateAsync(x => x
-                .SetProperty(d => d.UserId, userId)
-                .SetProperty(d => d.Platform, command.Platform)
-                .SetProperty(d => d.UpdatedAt, now), cancellationToken);
+        var device = await FindDeviceOfInstallationAsync(installationId, cancellationToken)
+            ?? await FindDeviceWithoutInstallationAsync(token, cancellationToken);
 
-        if (updated > 0)
+        if (device is null)
         {
-            return Unit.Value;
+            if (await dbContext.DeviceTokens.AnyAsync(x => x.Token == token, cancellationToken))
+            {
+                throw new ConflictException("This device token is already registered.");
+            }
+
+            device = new DeviceToken
+            {
+                Id = Guid.CreateVersion7(now),
+                Token = token,
+                CreatedAt = now
+            };
+
+            dbContext.DeviceTokens.Add(device);
         }
 
-        dbContext.DeviceTokens.Add(new DeviceToken
-        {
-            Id = Guid.CreateVersion7(now),
-            UserId = userId,
-            Token = token,
-            Platform = command.Platform,
-            CreatedAt = now,
-            UpdatedAt = now
-        });
+        device.UserId = userId;
+        device.Token = token;
+        device.InstallationId = installationId;
+        device.Platform = command.Platform;
+        device.UpdatedAt = now;
 
         try
         {
@@ -64,9 +77,19 @@ public class RegisterDeviceHandler(
         }
         catch (DbUpdateException e) when (e.IsUniqueViolation())
         {
-            // The same token registered concurrently, which is as good as done.
+            throw new ConflictException("This device token is already registered.");
         }
 
         return Unit.Value;
+    }
+
+    private Task<DeviceToken?> FindDeviceOfInstallationAsync(string installationId, CancellationToken cancellationToken)
+    {
+        return dbContext.DeviceTokens.FirstOrDefaultAsync(x => x.InstallationId == installationId, cancellationToken);
+    }
+
+    private Task<DeviceToken?> FindDeviceWithoutInstallationAsync(string token, CancellationToken cancellationToken)
+    {
+        return dbContext.DeviceTokens.FirstOrDefaultAsync(x => x.Token == token && x.InstallationId == null, cancellationToken);
     }
 }
