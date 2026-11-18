@@ -1,9 +1,13 @@
+using CampusApi.Api.Features.Conversations.DeleteMessage;
 using CampusApi.Api.Features.Conversations.Dtos;
+using CampusApi.Api.Features.Conversations.EditMessage;
 using CampusApi.Api.Features.Conversations.GetConversation;
 using CampusApi.Api.Features.Conversations.GetConversations;
 using CampusApi.Api.Features.Conversations.GetMessages;
 using CampusApi.Api.Features.Conversations.MarkConversationRead;
+using CampusApi.Api.Features.Conversations.RemoveMessageReaction;
 using CampusApi.Api.Features.Conversations.SendMessage;
+using CampusApi.Api.Features.Conversations.SetMessageReaction;
 using CampusApi.Api.Features.Conversations.StartConversation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -55,7 +59,39 @@ public class ConversationsController(
     [HttpPost("{id:guid}/messages")]
     public async Task<ActionResult<MessageResponse>> SendMessage(Guid id, SendMessageRequest request, CancellationToken cancellationToken)
     {
-        var response = await sender.Send(new SendMessageCommand(id, request.Body), cancellationToken);
+        var response = await sender.Send(new SendMessageCommand(id, request.Body, request.ReplyToMessageId, request.AttachmentFileId), cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpPut("{id:guid}/messages/{messageId:guid}")]
+    public async Task<ActionResult<MessageResponse>> EditMessage(Guid id, Guid messageId, EditMessageRequest request, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new EditMessageCommand(id, messageId, request.Body), cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpDelete("{id:guid}/messages/{messageId:guid}")]
+    public async Task<ActionResult<MessageResponse>> DeleteMessage(Guid id, Guid messageId, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new DeleteMessageCommand(id, messageId), cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpPut("{id:guid}/messages/{messageId:guid}/reaction")]
+    public async Task<ActionResult<MessageResponse>> SetReaction(Guid id, Guid messageId, SetReactionRequest request, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new SetMessageReactionCommand(id, messageId, request.Reaction), cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpDelete("{id:guid}/messages/{messageId:guid}/reaction")]
+    public async Task<ActionResult<MessageResponse>> RemoveReaction(Guid id, Guid messageId, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new RemoveMessageReactionCommand(id, messageId), cancellationToken);
 
         return Ok(response);
     }

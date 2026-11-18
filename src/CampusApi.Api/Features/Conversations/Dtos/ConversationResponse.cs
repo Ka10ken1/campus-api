@@ -8,6 +8,7 @@ public record ConversationResponse
     public required ConversationType Type { get; init; }
     public string? Name { get; init; }
     public string? Description { get; init; }
+    public string? PhotoUrl { get; init; }
     public required int MemberCount { get; init; }
     public ConversationUserResponse? OtherUser { get; init; }
     public MessageResponse? LastMessage { get; init; }

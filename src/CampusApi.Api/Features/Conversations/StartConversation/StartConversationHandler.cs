@@ -55,6 +55,7 @@ public class StartConversationHandler(
         {
             Id = Guid.CreateVersion7(now),
             DirectKey = directKey,
+            MediaStoreId = Guid.NewGuid(),
             CreatedAt = now,
             Participants =
             [

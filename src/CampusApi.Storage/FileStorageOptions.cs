@@ -8,4 +8,6 @@ public class FileStorageOptions
     public string BucketPrefix { get; set; } = string.Empty;
     public string PublicUrlTemplate { get; set; } = string.Empty;
     public int UploadUrlLifetimeMinutes { get; set; } = 10;
+    public int DownloadUrlLifetimeMinutes { get; set; } = 60;
+    public bool CreateBucketsOnStartup { get; set; } = true;
 }

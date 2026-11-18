@@ -16,23 +16,31 @@ public class AbandonedUploadsCleanupJobTests
 
     private readonly CampusDbContext _dbContext = TestDb.Create();
     private readonly IFileStorage _fileStorage = Substitute.For<IFileStorage>();
+    private readonly FileBucket _chatFiles = new() { Id = Guid.NewGuid(), Key = FileBucketKeys.ChatFiles };
+
+    public AbandonedUploadsCleanupJobTests()
+    {
+        _dbContext.FileBuckets.Add(_chatFiles);
+        _dbContext.SaveChanges();
+    }
 
     private AbandonedUploadsCleanupJob Job => new(_dbContext, _fileStorage, new FixedTimeProvider(Now), NullLogger<AbandonedUploadsCleanupJob>.Instance);
 
-    private FileObject AddFile(DateTimeOffset createdOn, FileStatus status = FileStatus.Pending)
+    private FileObject AddFile(DateTimeOffset createdOn, FileStatus status = FileStatus.Pending, bool used = false)
     {
         var id = Guid.NewGuid();
         var file = new FileObject
         {
             Id = id,
             CreatedByUserId = Guid.NewGuid(),
-            BucketId = Guid.NewGuid(),
+            BucketId = used ? _chatFiles.Id : null,
             MediaStoreId = Guid.NewGuid(),
             StorageKey = $"store/{id}.jpg",
             ContentType = "image/jpeg",
             SizeBytes = 100,
             Status = status,
-            CreatedOn = createdOn
+            CreatedOn = createdOn,
+            CompletedAt = status == FileStatus.Ready ? createdOn.AddMinutes(1) : null
         };
 
         _dbContext.FileObjects.Add(file);
@@ -41,10 +49,12 @@ public class AbandonedUploadsCleanupJobTests
         return file;
     }
 
-    [Fact]
-    public async Task Deletes_the_staged_object_and_marks_an_abandoned_upload_deleted()
+    [Theory]
+    [InlineData(FileStatus.Pending)]
+    [InlineData(FileStatus.Ready)]
+    public async Task Deletes_uploads_left_in_staging_for_over_a_day(FileStatus status)
     {
-        var file = AddFile(Now.AddDays(-2));
+        var file = AddFile(Now.AddDays(-2), status);
 
         await Job.RunAsync(CancellationToken.None);
 
@@ -56,18 +66,7 @@ public class AbandonedUploadsCleanupJobTests
     [Fact]
     public async Task Leaves_recent_uploads_alone()
     {
-        var file = AddFile(Now.AddHours(-2));
-
-        await Job.RunAsync(CancellationToken.None);
-
-        await _fileStorage.DidNotReceiveWithAnyArgs().DeleteObjectAsync(default!, default!, default);
-        Assert.Equal(FileStatus.Pending, file.Status);
-    }
-
-    [Fact]
-    public async Task Leaves_completed_files_alone()
-    {
-        var file = AddFile(Now.AddDays(-30), FileStatus.Ready);
+        var file = AddFile(Now.AddHours(-2), FileStatus.Ready);
 
         await Job.RunAsync(CancellationToken.None);
 
@@ -76,7 +75,18 @@ public class AbandonedUploadsCleanupJobTests
     }
 
     [Fact]
-    public async Task Keeps_an_upload_pending_when_the_object_cannot_be_deleted()
+    public async Task Leaves_files_that_were_used_alone()
+    {
+        var file = AddFile(Now.AddDays(-30), FileStatus.Ready, used: true);
+
+        await Job.RunAsync(CancellationToken.None);
+
+        await _fileStorage.DidNotReceiveWithAnyArgs().DeleteObjectAsync(default!, default!, default);
+        Assert.Equal(FileStatus.Ready, file.Status);
+    }
+
+    [Fact]
+    public async Task Keeps_an_upload_when_the_object_cannot_be_deleted()
     {
         var failing = AddFile(Now.AddDays(-3));
         var other = AddFile(Now.AddDays(-2));

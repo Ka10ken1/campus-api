@@ -10,7 +10,7 @@ public class FileObject
     public Guid CreatedByUserId { get; set; }
     public User? CreatedBy { get; set; }
 
-    public Guid BucketId { get; set; }
+    public Guid? BucketId { get; set; }
     public FileBucket? Bucket { get; set; }
 
     public Guid MediaStoreId { get; set; }

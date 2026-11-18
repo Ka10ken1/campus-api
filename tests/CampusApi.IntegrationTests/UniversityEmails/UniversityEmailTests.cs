@@ -36,7 +36,8 @@ public class UniversityEmailTests(ApiFixture api)
         var sent = await SentVerification(email);
         Assert.Equal(email, sent.GetProperty("email").GetString());
         Assert.Matches("^[0-9]{6}$", sent.GetProperty("code").GetString()!);
-        Assert.Equal(15, sent.GetProperty("codeLifetimeMinutes").GetInt32());
+        var codeExpiresAt = sent.GetProperty("codeExpiresAt").GetDateTimeOffset();
+        Assert.InRange(codeExpiresAt - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15));
     }
 
     [Fact]

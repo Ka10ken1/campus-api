@@ -16,6 +16,8 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
 
         builder.HasIndex(x => new { x.ConversationId, x.CreatedAt });
         builder.HasIndex(x => x.SenderId);
+        builder.HasIndex(x => x.ReplyToMessageId);
+        builder.HasIndex(x => x.AttachmentFileId).IsUnique().HasFilter("attachment_file_id IS NOT NULL");
 
         builder.HasOne(x => x.Conversation)
             .WithMany(x => x.Messages)
@@ -26,5 +28,15 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
             .WithMany()
             .HasForeignKey(x => x.SenderId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.AttachmentFile)
+            .WithMany()
+            .HasForeignKey(x => x.AttachmentFileId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(x => x.ReplyToMessage)
+            .WithMany()
+            .HasForeignKey(x => x.ReplyToMessageId)
+            .OnDelete(DeleteBehavior.ClientSetNull);
     }
 }

@@ -29,9 +29,9 @@ public class MessageSentPushConsumer(
             .Select(x => x.DisplayName)
             .SingleOrDefaultAsync(cancellationToken);
 
-        var body = await dbContext.Messages
+        var sent = await dbContext.Messages
             .Where(x => x.Id == messageSent.MessageId)
-            .Select(x => x.Body)
+            .Select(x => new { x.Body, AttachmentContentType = x.AttachmentFile == null ? null : x.AttachmentFile.ContentType })
             .SingleOrDefaultAsync(cancellationToken);
 
         var groupName = await dbContext.Conversations
@@ -39,12 +39,19 @@ public class MessageSentPushConsumer(
             .Select(x => x.Name)
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (recipientIds.Count == 0 || senderName is null || body is null)
+        if (recipientIds.Count == 0 || senderName is null || sent is null)
         {
             return;
         }
 
-        var preview = body.Length <= PreviewLength ? body : body[..PreviewLength] + "…";
+        var body = sent.Body.Length <= PreviewLength ? sent.Body : sent.Body[..PreviewLength] + "…";
+        var attachment = sent.AttachmentContentType switch
+        {
+            null => null,
+            "application/pdf" => "Document",
+            _ => "Photo"
+        };
+        var preview = attachment is null ? body : body.Length == 0 ? attachment : $"{attachment}: {body}";
 
         var message = new PushMessage(
             PushChannels.Messages,

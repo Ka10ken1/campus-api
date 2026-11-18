@@ -35,46 +35,32 @@ public class CreateFileUploadHandler(
         var userId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
 
-        var bucket = await dbContext.FileBuckets.SingleOrDefaultAsync(x => x.Key == command.Bucket, cancellationToken);
-
-        if (bucket is null)
-        {
-            throw new BadRequestException("Unknown bucket.");
-        }
+        var buckets = await dbContext.FileBuckets
+            .Select(x => new { x.AllowedContentTypes, x.MaxSizeBytes })
+            .ToListAsync(cancellationToken);
 
         var contentType = command.ContentType.Trim().ToLowerInvariant();
 
-        if (!bucket.AllowedContentTypes.Contains(contentType))
+        if (!buckets.Any(x => x.AllowedContentTypes.Contains(contentType)))
         {
-            throw new BadRequestException($"Files of type '{contentType}' are not allowed here.");
+            throw new BadRequestException($"Files of type '{contentType}' are not allowed.");
         }
 
-        if (command.SizeBytes < 1 || command.SizeBytes > bucket.MaxSizeBytes)
+        var maxSizeBytes = buckets.Where(x => x.AllowedContentTypes.Contains(contentType)).Max(x => x.MaxSizeBytes);
+
+        if (command.SizeBytes < 1 || command.SizeBytes > maxSizeBytes)
         {
-            throw new BadRequestException($"File size must be between 1 byte and {bucket.MaxSizeBytes} bytes.");
+            throw new BadRequestException($"File size must be between 1 byte and {maxSizeBytes} bytes.");
         }
 
-        var ownMediaStoreId = await dbContext.Users
+        var mediaStoreId = await dbContext.Users
             .Where(x => x.Id == userId)
             .Select(x => (Guid?)x.MediaStoreId)
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (ownMediaStoreId is null)
+        if (mediaStoreId is null)
         {
             EntityNotFoundException.Throw(nameof(User), userId);
-        }
-
-        var mediaStoreId = command.MediaStoreId ?? ownMediaStoreId.Value;
-
-        if (mediaStoreId != ownMediaStoreId)
-        {
-            var usedByOthers = await dbContext.FileObjects.AnyAsync(x => x.MediaStoreId == mediaStoreId && x.CreatedByUserId != userId, cancellationToken)
-                || await dbContext.Users.IgnoreQueryFilters().AnyAsync(x => x.MediaStoreId == mediaStoreId && x.Id != userId, cancellationToken);
-
-            if (usedByOthers)
-            {
-                throw new ForbiddenException("This media store belongs to someone else.");
-            }
         }
 
         var fileId = Guid.NewGuid();
@@ -84,8 +70,7 @@ public class CreateFileUploadHandler(
         {
             Id = fileId,
             CreatedByUserId = userId,
-            BucketId = bucket.Id,
-            MediaStoreId = mediaStoreId,
+            MediaStoreId = mediaStoreId.Value,
             StorageKey = $"{mediaStoreId}/{fileId}.{extension}",
             OriginalFileName = NormalizeFileName(command.FileName),
             ContentType = contentType,
@@ -99,7 +84,6 @@ public class CreateFileUploadHandler(
         return new FileUploadResponse
         {
             FileId = fileId,
-            MediaStoreId = mediaStoreId,
             UploadUrl = fileStorage.CreateUploadUrl(FileBucketKeys.Staging, $"{mediaStoreId}/{fileId}.{extension}", contentType),
             ContentType = contentType,
             ExpiresAt = now.AddMinutes(options.Value.UploadUrlLifetimeMinutes)

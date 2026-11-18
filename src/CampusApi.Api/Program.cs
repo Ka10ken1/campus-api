@@ -20,6 +20,7 @@ using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Conversations.Realtime;
+using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -66,6 +67,8 @@ builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
 builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSection("UniversityEmail"));
 
 builder.Services.AddFileStorage(builder.Configuration);
+builder.Services.AddHostedService<StorageBucketsInitializer>();
+builder.Services.AddScoped<IStagedFiles, StagedFiles>();
 
 builder.Services.AddScoped<IAuthorizationHandler, AdminAuthorizationHandler>();
 builder.Services.AddAuthorization(options => options.AddPolicy(AdminPolicy.Name, policy => policy

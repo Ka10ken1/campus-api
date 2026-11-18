@@ -12,7 +12,11 @@ public interface IFileStorage
 
     string GetPublicUrl(string bucketKey, string objectKey);
 
+    string CreateDownloadUrl(string bucketKey, string objectKey, string? fileName);
+
     Task DeleteObjectAsync(string bucketKey, string objectKey, CancellationToken cancellationToken);
+
+    Task<bool> CreateBucketIfMissingAsync(string bucketKey, CancellationToken cancellationToken);
 
     Task DeletePrefixAsync(string bucketKey, string prefix, CancellationToken cancellationToken);
 }

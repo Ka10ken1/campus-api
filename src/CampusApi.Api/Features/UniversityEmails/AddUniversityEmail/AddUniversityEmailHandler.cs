@@ -104,7 +104,7 @@ public class AddUniversityEmailHandler(
         {
             Email = universityEmail.Email,
             Code = code,
-            CodeLifetimeMinutes = settings.CodeLifetimeMinutes
+            CodeExpiresAt = codeLifetime
         }, cancellationToken);
 
         try

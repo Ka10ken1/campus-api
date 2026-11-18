@@ -11,6 +11,11 @@ public class ChatNotifier(IHubContext<ChatHub, IChatClient> hubContext) : IChatN
         return hubContext.Clients.Users(ToUserIds(participantIds)).MessageReceived(message);
     }
 
+    public Task MessageUpdatedAsync(IEnumerable<Guid> participantIds, MessageResponse message)
+    {
+        return hubContext.Clients.Users(ToUserIds(participantIds)).MessageUpdated(message);
+    }
+
     public Task ConversationReadAsync(IEnumerable<Guid> participantIds, ConversationReadEvent readEvent)
     {
         return hubContext.Clients.Users(ToUserIds(participantIds)).ConversationRead(readEvent);
