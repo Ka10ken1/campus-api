@@ -18,6 +18,8 @@ public class CalendarEvent
 
     public bool IsAllDay { get; set; }
     public int? ReminderMinutesBefore { get; set; }
+    public DateTimeOffset? RemindAt { get; set; }
+    public DateTimeOffset? ReminderSentAt { get; set; }
 
     public Guid? StudySessionId { get; set; }
     public StudySession? StudySession { get; set; }

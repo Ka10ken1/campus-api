@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Features.CalendarEvents;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations;
@@ -115,6 +116,8 @@ public class CreateStudySessionHandler(
                     Location = data.Location ?? data.OnlineUrl,
                     StartsAt = data.StartsAt,
                     EndsAt = data.EndsAt,
+                    ReminderMinutesBefore = StudySessionLimits.DefaultReminderMinutes,
+                    RemindAt = CalendarEventRules.RemindAt(data.StartsAt, StudySessionLimits.DefaultReminderMinutes),
                     CreatedAt = now
                 }
             ]

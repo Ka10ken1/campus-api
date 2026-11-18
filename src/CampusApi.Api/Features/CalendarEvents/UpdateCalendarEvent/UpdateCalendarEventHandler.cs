@@ -43,6 +43,8 @@ public class UpdateCalendarEventHandler(
         calendarEvent.EndsAt = data.EndsAt;
         calendarEvent.IsAllDay = data.IsAllDay;
         calendarEvent.ReminderMinutesBefore = data.ReminderMinutesBefore;
+        calendarEvent.RemindAt = CalendarEventRules.RemindAt(data.StartsAt, data.ReminderMinutesBefore);
+        calendarEvent.ReminderSentAt = null;
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

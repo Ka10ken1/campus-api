@@ -24,6 +24,9 @@ public class CalendarEventConfiguration : IEntityTypeConfiguration<CalendarEvent
 
         builder.HasIndex(x => x.StudySessionId);
 
+        builder.HasIndex(x => x.RemindAt)
+            .HasFilter("remind_at IS NOT NULL AND reminder_sent_at IS NULL");
+
         builder.HasOne(x => x.OwnerUser)
             .WithMany()
             .HasForeignKey(x => x.OwnerUserId)

@@ -155,9 +155,17 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("owner_user_id");
 
+                    b.Property<DateTimeOffset?>("RemindAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("remind_at");
+
                     b.Property<int?>("ReminderMinutesBefore")
                         .HasColumnType("integer")
                         .HasColumnName("reminder_minutes_before");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
 
                     b.Property<DateTimeOffset>("StartsAt")
                         .HasColumnType("timestamp with time zone")
@@ -175,6 +183,10 @@ namespace CampusApi.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_calendar_events");
+
+                    b.HasIndex("RemindAt")
+                        .HasDatabaseName("ix_calendar_events_remind_at")
+                        .HasFilter("remind_at IS NOT NULL AND reminder_sent_at IS NULL");
 
                     b.HasIndex("StudySessionId")
                         .HasDatabaseName("ix_calendar_events_study_session_id");

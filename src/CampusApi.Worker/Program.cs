@@ -5,6 +5,7 @@ using CampusApi.Worker.Observability;
 using CampusApi.Worker.Email;
 using CampusApi.Worker.PushNotifications.Consumers;
 using CampusApi.Worker.PushNotifications;
+using CampusApi.Worker.Reminders;
 using Hangfire;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Hangfire.PostgreSql;
@@ -15,6 +16,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddObservability("campus-worker", HangfireMetrics.MeterName);
 builder.Services.AddHealthChecks().AddDbContextCheck<CampusDbContext>("database");
 builder.Services.AddSingleton<HangfireMetrics>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<CalendarReminderJob>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
@@ -50,6 +53,9 @@ builder.Services.AddEventBus(builder.Configuration, bus =>
 var app = builder.Build();
 
 app.Services.GetRequiredService<HangfireMetrics>();
+
+app.Services.GetRequiredService<IRecurringJobManager>()
+    .AddOrUpdate<CalendarReminderJob>(CalendarReminderJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Minutely());
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");

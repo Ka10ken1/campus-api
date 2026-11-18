@@ -68,4 +68,7 @@ public static class CalendarEventRules
 
         return new ValidatedEvent(normalizedTitle, normalizedNotes, normalizedLocation, start, end, isAllDay, reminderMinutesBefore);
     }
+
+    public static DateTimeOffset? RemindAt(DateTimeOffset startsAt, int? minutesBefore) =>
+        minutesBefore is null ? null : startsAt.AddMinutes(-minutesBefore.Value);
 }
