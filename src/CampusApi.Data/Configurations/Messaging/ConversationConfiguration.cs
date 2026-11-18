@@ -17,12 +17,21 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
         builder.Property(x => x.Name).HasMaxLength(100);
         builder.Property(x => x.Description).HasMaxLength(500);
         builder.Property(x => x.DirectKey).HasMaxLength(73);
+        builder.Property(x => x.PhotoUrl).HasMaxLength(2048);
+
+        builder.Property(x => x.MediaStoreId).HasDefaultValueSql("gen_random_uuid()");
 
         builder.HasIndex(x => x.DirectKey).IsUnique().HasFilter("direct_key IS NOT NULL");
+        builder.HasIndex(x => x.MediaStoreId).IsUnique();
 
         builder.HasOne(x => x.CreatedBy)
             .WithMany()
             .HasForeignKey(x => x.CreatedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(x => x.PhotoFile)
+            .WithMany()
+            .HasForeignKey(x => x.PhotoFileId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -72,6 +72,7 @@ public class CreateGroupHandler(
         {
             Id = Guid.CreateVersion7(now),
             Type = ConversationType.Group,
+            MediaStoreId = Guid.NewGuid(),
             Name = name,
             Description = description,
             CreatedById = userId,

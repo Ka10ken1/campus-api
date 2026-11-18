@@ -4,6 +4,8 @@ using CampusApi.Api.Features.Groups.DeleteGroup;
 using CampusApi.Api.Features.Groups.Dtos;
 using CampusApi.Api.Features.Groups.GetGroup;
 using CampusApi.Api.Features.Groups.RemoveGroupMember;
+using CampusApi.Api.Features.Groups.RemoveGroupPhoto;
+using CampusApi.Api.Features.Groups.SetGroupPhoto;
 using CampusApi.Api.Features.Groups.UpdateGroup;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -50,6 +52,26 @@ public class GroupsController(
         await sender.Send(new DeleteGroupCommand(id), cancellationToken);
 
         return NoContent();
+    }
+
+    [HttpPut("{id:guid}/photo")]
+    public async Task<ActionResult<GroupResponse>> SetPhoto(Guid id, SetGroupPhotoRequest request, CancellationToken cancellationToken)
+    {
+        await sender.Send(new SetGroupPhotoCommand(id, request.FileId), cancellationToken);
+
+        var response = await sender.Send(new GetGroupQuery(id), cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpDelete("{id:guid}/photo")]
+    public async Task<ActionResult<GroupResponse>> RemovePhoto(Guid id, CancellationToken cancellationToken)
+    {
+        await sender.Send(new RemoveGroupPhotoCommand(id), cancellationToken);
+
+        var response = await sender.Send(new GetGroupQuery(id), cancellationToken);
+
+        return Ok(response);
     }
 
     [HttpPost("{id:guid}/members")]

@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Users;
@@ -16,6 +17,7 @@ public class SetAvatarHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IFileStorage fileStorage,
+    IStagedFiles stagedFiles,
     ILogger<SetAvatarHandler> logger
 ) : ICommandHandler<SetAvatarCommand, Unit>
 {
@@ -24,29 +26,25 @@ public class SetAvatarHandler(
         var userId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
 
-        var file = await dbContext.FileObjects
-            .Include(x => x.Bucket)
-            .SingleOrDefaultAsync(x => x.Id == command.FileId && x.CreatedByUserId == userId, cancellationToken);
-
-        EntityNotFoundException.ThrowIfNull(file, nameof(FileObject), command.FileId);
-
-        if (file.Bucket!.Key != FileBucketKeys.Avatars || file.Status != FileStatus.Ready)
-        {
-            throw new BadRequestException("The file is not a ready avatar image.");
-        }
-
         var user = await dbContext.Users.SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(user, nameof(User), userId);
 
-        var previous = user.AvatarFileId is null || user.AvatarFileId == file.Id
+        if (user.AvatarFileId == command.FileId)
+        {
+            return Unit.Value;
+        }
+
+        var file = await stagedFiles.PlaceAsync(command.FileId, userId, FileBucketKeys.Avatars, user.MediaStoreId, cancellationToken);
+
+        var previous = user.AvatarFileId is null
             ? null
             : await dbContext.FileObjects
                 .Include(x => x.Bucket)
                 .SingleOrDefaultAsync(x => x.Id == user.AvatarFileId, cancellationToken);
 
         user.AvatarFileId = file.Id;
-        user.AvatarUrl = fileStorage.GetPublicUrl(file.Bucket.Key, file.StorageKey);
+        user.AvatarUrl = fileStorage.GetPublicUrl(file.Bucket!.Key, file.StorageKey);
 
         if (previous is not null)
         {

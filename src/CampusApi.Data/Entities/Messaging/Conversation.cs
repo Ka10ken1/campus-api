@@ -1,3 +1,4 @@
+using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
 
@@ -10,6 +11,12 @@ public class Conversation
     public ConversationType Type { get; set; }
     public string? Name { get; set; }
     public string? Description { get; set; }
+
+    public Guid MediaStoreId { get; set; }
+
+    public Guid? PhotoFileId { get; set; }
+    public FileObject? PhotoFile { get; set; }
+    public string? PhotoUrl { get; set; }
 
     public string? DirectKey { get; set; }
 

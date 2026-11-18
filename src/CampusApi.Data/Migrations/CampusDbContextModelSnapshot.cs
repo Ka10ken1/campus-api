@@ -425,7 +425,7 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BucketId")
+                    b.Property<Guid?>("BucketId")
                         .HasColumnType("uuid")
                         .HasColumnName("bucket_id");
 
@@ -534,10 +534,25 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_message_at");
 
+                    b.Property<Guid>("MediaStoreId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("media_store_id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
                     b.Property<string>("Name")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
+
+                    b.Property<Guid?>("PhotoFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("photo_file_id");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("photo_url");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -557,6 +572,13 @@ namespace CampusApi.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_conversations_direct_key")
                         .HasFilter("direct_key IS NOT NULL");
+
+                    b.HasIndex("MediaStoreId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_conversations_media_store_id");
+
+                    b.HasIndex("PhotoFileId")
+                        .HasDatabaseName("ix_conversations_photo_file_id");
 
                     b.ToTable("conversations", null, t =>
                         {
@@ -606,6 +628,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AttachmentFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attachment_file_id");
+
                     b.Property<string>("Body")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -620,12 +646,32 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<Guid?>("ReplyToMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reply_to_message_id");
+
                     b.Property<Guid>("SenderId")
                         .HasColumnType("uuid")
                         .HasColumnName("sender_id");
 
                     b.HasKey("Id")
                         .HasName("pk_messages");
+
+                    b.HasIndex("AttachmentFileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_messages_attachment_file_id")
+                        .HasFilter("attachment_file_id IS NOT NULL");
+
+                    b.HasIndex("ReplyToMessageId")
+                        .HasDatabaseName("ix_messages_reply_to_message_id");
 
                     b.HasIndex("SenderId")
                         .HasDatabaseName("ix_messages_sender_id");
@@ -634,6 +680,86 @@ namespace CampusApi.Data.Migrations
                         .HasDatabaseName("ix_messages_conversation_id_created_at");
 
                     b.ToTable("messages", (string)null);
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Messaging.MessageReaction", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("ReactionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reaction_id");
+
+                    b.HasKey("MessageId", "UserId")
+                        .HasName("pk_message_reactions");
+
+                    b.HasIndex("ReactionId")
+                        .HasDatabaseName("ix_message_reactions_reaction_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_message_reactions_user_id");
+
+                    b.ToTable("message_reactions", (string)null);
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Messaging.Reaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reactions");
+
+                    b.ToTable("reactions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Like"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Love"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Laugh"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Wow"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Sad"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Thanks"
+                        });
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Moderation.AdminAction", b =>
@@ -1718,7 +1844,6 @@ namespace CampusApi.Data.Migrations
                         .WithMany("Files")
                         .HasForeignKey("BucketId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_file_objects_file_buckets_bucket_id");
 
                     b.HasOne("CampusApi.Data.Entities.Users.User", "CreatedBy")
@@ -1741,7 +1866,15 @@ namespace CampusApi.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_conversations_users_created_by_id");
 
+                    b.HasOne("CampusApi.Data.Entities.Files.FileObject", "PhotoFile")
+                        .WithMany()
+                        .HasForeignKey("PhotoFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversations_file_objects_photo_file_id");
+
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("PhotoFile");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Messaging.ConversationParticipant", b =>
@@ -1767,12 +1900,23 @@ namespace CampusApi.Data.Migrations
 
             modelBuilder.Entity("CampusApi.Data.Entities.Messaging.Message", b =>
                 {
+                    b.HasOne("CampusApi.Data.Entities.Files.FileObject", "AttachmentFile")
+                        .WithMany()
+                        .HasForeignKey("AttachmentFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_messages_file_objects_attachment_file_id");
+
                     b.HasOne("CampusApi.Data.Entities.Messaging.Conversation", "Conversation")
                         .WithMany("Messages")
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_messages_conversations_conversation_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Messaging.Message", "ReplyToMessage")
+                        .WithMany()
+                        .HasForeignKey("ReplyToMessageId")
+                        .HasConstraintName("fk_messages_messages_reply_to_message_id");
 
                     b.HasOne("CampusApi.Data.Entities.Users.User", "Sender")
                         .WithMany()
@@ -1781,9 +1925,43 @@ namespace CampusApi.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_messages_users_sender_id");
 
+                    b.Navigation("AttachmentFile");
+
                     b.Navigation("Conversation");
 
+                    b.Navigation("ReplyToMessage");
+
                     b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Messaging.MessageReaction", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Messaging.Message", "Message")
+                        .WithMany("Reactions")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_reactions_messages_message_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Messaging.Reaction", "Reaction")
+                        .WithMany()
+                        .HasForeignKey("ReactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_reactions_reactions_reaction_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_reactions_users_user_id");
+
+                    b.Navigation("Message");
+
+                    b.Navigation("Reaction");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Moderation.AdminAction", b =>
@@ -1999,6 +2177,11 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("Messages");
 
                     b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Messaging.Message", b =>
+                {
+                    b.Navigation("Reactions");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.FieldOfStudy", b =>

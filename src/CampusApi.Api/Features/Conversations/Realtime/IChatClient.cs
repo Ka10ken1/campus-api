@@ -8,6 +8,7 @@ namespace CampusApi.Api.Features.Conversations.Realtime;
 public interface IChatClient
 {
     Task MessageReceived(MessageResponse message);
+    Task MessageUpdated(MessageResponse message);
     Task ConversationRead(ConversationReadEvent readEvent);
     Task GroupChanged(Guid conversationId);
     Task ConnectionRequestReceived(ConnectionRequestEvent requestEvent);

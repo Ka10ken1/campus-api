@@ -4,13 +4,15 @@ using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.GetMessages;
 
 public class GetMessagesHandler(
     CampusDbContext dbContext,
-    ICurrentUser currentUser
+    ICurrentUser currentUser,
+    IFileStorage fileStorage
 ) : IQueryHandler<GetMessagesQuery, MessagesResponse>
 {
     private const int MaxLimit = 100;
@@ -58,13 +60,37 @@ public class GetMessagesHandler(
                 ConversationId = x.ConversationId,
                 SenderId = x.SenderId,
                 Body = x.Body,
-                CreatedAt = x.CreatedAt
+                CreatedAt = x.CreatedAt,
+                EditedAt = x.EditedAt,
+                IsDeleted = x.DeletedAt != null,
+                Attachment = x.AttachmentFile == null ? null : new MessageAttachmentResponse
+                {
+                    FileId = x.AttachmentFile.Id,
+                    ContentType = x.AttachmentFile.ContentType,
+                    FileName = x.AttachmentFile.OriginalFileName,
+                    SizeBytes = x.AttachmentFile.SizeBytes,
+                    StorageKey = x.AttachmentFile.StorageKey
+                },
+                ReplyTo = x.ReplyToMessage == null ? null : new MessageReplyResponse
+                {
+                    Id = x.ReplyToMessage.Id,
+                    SenderId = x.ReplyToMessage.SenderId,
+                    Body = x.ReplyToMessage.Body.Length > MessageLimits.ReplyPreviewLength
+                        ? x.ReplyToMessage.Body.Substring(0, MessageLimits.ReplyPreviewLength)
+                        : x.ReplyToMessage.Body,
+                    IsDeleted = x.ReplyToMessage.DeletedAt != null,
+                    AttachmentContentType = x.ReplyToMessage.AttachmentFile == null ? null : x.ReplyToMessage.AttachmentFile.ContentType
+                },
+                Reactions = x.Reactions
+                    .OrderBy(r => r.CreatedAt)
+                    .Select(r => new MessageReactionResponse { Reaction = r.ReactionId, UserId = r.UserId })
+                    .ToList()
             })
             .ToListAsync(cancellationToken);
 
         return new MessagesResponse
         {
-            Items = items.Take(query.Limit).ToList(),
+            Items = items.Take(query.Limit).Select(x => x.WithSignedAttachment(fileStorage)).ToList(),
             HasMore = items.Count > query.Limit
         };
     }

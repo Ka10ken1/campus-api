@@ -28,6 +28,7 @@ public class GetConversationHandler(
                 Type = x.Conversation!.Type,
                 Name = x.Conversation.Name,
                 Description = x.Conversation.Description,
+                PhotoUrl = x.Conversation.PhotoUrl,
                 MemberCount = x.Conversation.Participants.Count,
                 OtherUser = x.Conversation.Participants
                     .Where(p => p.UserId != userId && x.Conversation.Type == ConversationType.Direct)
@@ -48,7 +49,16 @@ public class GetConversationHandler(
                         ConversationId = m.ConversationId,
                         SenderId = m.SenderId,
                         Body = m.Body,
-                        CreatedAt = m.CreatedAt
+                        CreatedAt = m.CreatedAt,
+                        EditedAt = m.EditedAt,
+                        IsDeleted = m.DeletedAt != null,
+                        Attachment = m.AttachmentFile == null ? null : new MessageAttachmentResponse
+                        {
+                            FileId = m.AttachmentFile.Id,
+                            ContentType = m.AttachmentFile.ContentType,
+                            FileName = m.AttachmentFile.OriginalFileName,
+                            SizeBytes = m.AttachmentFile.SizeBytes
+                        }
                     })
                     .FirstOrDefault(),
                 UnreadCount = x.Conversation.Messages

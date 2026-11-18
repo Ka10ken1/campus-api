@@ -80,7 +80,7 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         }
         catch (AmazonS3Exception e)
         {
-            LogFailure(e, "COPY", sourceBucketKey, sourceKey);
+            LogFailure(e, $"COPY to {BucketName(destinationBucketKey)}/{destinationKey} from", sourceBucketKey, sourceKey);
 
             throw;
         }
@@ -119,6 +119,26 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         return _options.PublicUrlTemplate
             .Replace("{bucket}", bucketKey)
             .Replace("{key}", objectKey);
+    }
+
+    public string CreateDownloadUrl(string bucketKey, string objectKey, string? fileName)
+    {
+        var request = new GetPreSignedUrlRequest
+        {
+            BucketName = BucketName(bucketKey),
+            Key = objectKey,
+            Verb = HttpVerb.GET,
+            Expires = DateTime.UtcNow.AddMinutes(_options.DownloadUrlLifetimeMinutes)
+        };
+
+        if (!string.IsNullOrEmpty(fileName))
+        {
+            var asciiName = new string(fileName.Select(c => c is >= ' ' and < '\u007f' and not '"' and not '\\' ? c : '_').ToArray());
+
+            request.ResponseHeaderOverrides.ContentDisposition = $"inline; filename=\"{asciiName}\"; filename*=UTF-8''{Uri.EscapeDataString(fileName)}";
+        }
+
+        return _client.GetPreSignedURL(request);
     }
 
     public async Task DeleteObjectAsync(string bucketKey, string objectKey, CancellationToken cancellationToken)
@@ -164,6 +184,38 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         catch (AmazonS3Exception e)
         {
             LogFailure(e, "DELETE prefix", bucketKey, prefix);
+
+            throw;
+        }
+    }
+
+    public async Task<bool> CreateBucketIfMissingAsync(string bucketKey, CancellationToken cancellationToken)
+    {
+        var bucketName = BucketName(bucketKey);
+
+        try
+        {
+            await _client.HeadBucketAsync(new HeadBucketRequest { BucketName = bucketName }, cancellationToken);
+
+            return false;
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound)
+        {
+        }
+
+        try
+        {
+            await _client.PutBucketAsync(new PutBucketRequest { BucketName = bucketName }, cancellationToken);
+
+            return true;
+        }
+        catch (AmazonS3Exception e) when (e.ErrorCode == "BucketAlreadyOwnedByYou")
+        {
+            return false;
+        }
+        catch (AmazonS3Exception e)
+        {
+            LogFailure(e, "CREATE bucket", bucketKey, string.Empty);
 
             throw;
         }
