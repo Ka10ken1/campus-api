@@ -7,7 +7,7 @@ using CampusApi.Api.Common.Extensions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -100,7 +100,7 @@ public class AddUniversityEmailHandler(
             }
         }
 
-        await publishEndpoint.Publish(new UniversityEmailVerificationRequested
+        await publishEndpoint.Publish(new UniversityEmailVerificationRequestedMessage
         {
             Email = universityEmail.Email,
             Code = code,

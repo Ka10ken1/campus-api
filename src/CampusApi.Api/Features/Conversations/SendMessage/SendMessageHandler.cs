@@ -6,7 +6,7 @@ using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
@@ -71,7 +71,7 @@ public class SendMessageHandler(
         participant.Conversation!.LastMessageAt = now;
         participant.LastReadAt = now;
 
-        await publishEndpoint.Publish(new MessageSent
+        await publishEndpoint.Publish(new MessageSentMessage
         {
             MessageId = message.Id,
             ConversationId = command.ConversationId,

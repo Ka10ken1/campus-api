@@ -8,7 +8,7 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
@@ -124,7 +124,7 @@ public class CreateStudySessionHandler(
 
         if (inviteeIds.Count > 0)
         {
-            await publishEndpoint.Publish(new StudySessionInvited
+            await publishEndpoint.Publish(new StudySessionInvitedMessage
             {
                 SessionId = session.Id,
                 ConversationId = command.ConversationId,

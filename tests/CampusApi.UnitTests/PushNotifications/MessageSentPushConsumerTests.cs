@@ -3,7 +3,7 @@ using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.PushNotifications;
 using CampusApi.Worker.PushNotifications.Consumers;
@@ -20,7 +20,7 @@ public class MessageSentPushConsumerTests
 
     private MessageSentPushConsumer Consumer => new(_dbContext, _sender);
 
-    private MessageSent AddMessage(string body, string? groupName = null, params Guid[] recipientIds)
+    private MessageSentMessage AddMessage(string body, string? groupName = null, params Guid[] recipientIds)
     {
         var messageId = Guid.NewGuid();
 
@@ -34,7 +34,7 @@ public class MessageSentPushConsumerTests
         _dbContext.Messages.Add(new Message { Id = messageId, ConversationId = _conversationId, SenderId = _senderId, Body = body });
         _dbContext.SaveChanges();
 
-        return new MessageSent
+        return new MessageSentMessage
         {
             MessageId = messageId,
             ConversationId = _conversationId,
@@ -48,7 +48,7 @@ public class MessageSentPushConsumerTests
     {
         var messageSent = AddMessage("See you at the library");
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         var notification = Assert.Single(_sender.Sent);
         Assert.Equal([_recipientId], notification.UserIds);
@@ -62,7 +62,7 @@ public class MessageSentPushConsumerTests
     {
         var messageSent = AddMessage("Hi");
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         var data = Assert.Single(_sender.Sent).Message.Data;
         Assert.Equal("message", data["type"]);
@@ -74,7 +74,7 @@ public class MessageSentPushConsumerTests
     {
         var messageSent = AddMessage(new string('a', 300));
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         var body = Assert.Single(_sender.Sent).Message.Body;
         Assert.Equal(121, body.Length);
@@ -86,7 +86,7 @@ public class MessageSentPushConsumerTests
     {
         var messageSent = AddMessage(new string('a', 120));
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         Assert.Equal(new string('a', 120), Assert.Single(_sender.Sent).Message.Body);
     }
@@ -96,7 +96,7 @@ public class MessageSentPushConsumerTests
     {
         var messageSent = AddMessage("Anyone free tonight?", groupName: "Study group");
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         var message = Assert.Single(_sender.Sent).Message;
         Assert.Equal("Study group", message.Title);
@@ -112,7 +112,7 @@ public class MessageSentPushConsumerTests
         _dbContext.BlockedUsers.Add(new BlockedUser { UserId = blocker, BlockedUserId = _senderId });
         _dbContext.SaveChanges();
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         Assert.Equal([friend], Assert.Single(_sender.Sent).UserIds);
     }
@@ -124,7 +124,7 @@ public class MessageSentPushConsumerTests
         _dbContext.BlockedUsers.Add(new BlockedUser { UserId = _senderId, BlockedUserId = _recipientId });
         _dbContext.SaveChanges();
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         Assert.Equal([_recipientId], Assert.Single(_sender.Sent).UserIds);
     }
@@ -136,7 +136,7 @@ public class MessageSentPushConsumerTests
         _dbContext.BlockedUsers.Add(new BlockedUser { UserId = _recipientId, BlockedUserId = _senderId });
         _dbContext.SaveChanges();
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         Assert.Empty(_sender.Sent);
     }
@@ -146,7 +146,7 @@ public class MessageSentPushConsumerTests
     {
         var messageSent = AddMessage("Hi") with { MessageId = Guid.NewGuid() };
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         Assert.Empty(_sender.Sent);
     }
@@ -156,7 +156,7 @@ public class MessageSentPushConsumerTests
     {
         var messageSent = AddMessage("Hi") with { SenderId = Guid.NewGuid() };
 
-        await Consumer.ConsumeAsync(messageSent, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         Assert.Empty(_sender.Sent);
     }

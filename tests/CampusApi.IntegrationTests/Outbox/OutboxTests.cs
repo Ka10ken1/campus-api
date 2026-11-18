@@ -39,7 +39,7 @@ public class OutboxTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var messageId = (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
-        var queued = Assert.Single(await api.OutboxMessagesAsync("MessageSent", messageId.ToString()));
+        var queued = Assert.Single(await api.OutboxMessagesAsync("MessageSentMessage", messageId.ToString()));
         var message = queued.Message();
         Assert.Equal(conversationId, message.GetProperty("conversationId").GetGuid());
         Assert.Equal(ana.Id, message.GetProperty("senderId").GetGuid());
@@ -57,7 +57,7 @@ public class OutboxTests(ApiFixture api)
         var response = await ana.Client.PostAsJsonAsync($"/conversations/{conversationId}/messages", new { body = text });
 
         var messageId = (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
-        var queued = Assert.Single(await api.OutboxMessagesAsync("MessageSent", messageId.ToString()));
+        var queued = Assert.Single(await api.OutboxMessagesAsync("MessageSentMessage", messageId.ToString()));
         Assert.DoesNotContain(text, queued.Body);
     }
 
@@ -69,7 +69,7 @@ public class OutboxTests(ApiFixture api)
 
         await SendRequest(ana, bea);
 
-        var queued = Assert.Single(await api.OutboxMessagesAsync("ConnectionRequestSent", bea.Id.ToString()));
+        var queued = Assert.Single(await api.OutboxMessagesAsync("ConnectionRequestSentMessage", bea.Id.ToString()));
         Assert.Equal(ana.Id, queued.Message().GetProperty("requesterId").GetGuid());
     }
 
@@ -82,7 +82,7 @@ public class OutboxTests(ApiFixture api)
 
         await bea.Client.PostAsync($"/connection-requests/{requestId}/accept", null);
 
-        var queued = Assert.Single(await api.OutboxMessagesAsync("ConnectionRequestAccepted", ana.Id.ToString()));
+        var queued = Assert.Single(await api.OutboxMessagesAsync("ConnectionRequestAcceptedMessage", ana.Id.ToString()));
         Assert.Equal(bea.Id, queued.Message().GetProperty("accepterId").GetGuid());
     }
 
@@ -96,7 +96,7 @@ public class OutboxTests(ApiFixture api)
         var duplicate = await SendRequest(ana, bea);
 
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
-        Assert.Single(await api.OutboxMessagesAsync("ConnectionRequestSent", bea.Id.ToString()));
+        Assert.Single(await api.OutboxMessagesAsync("ConnectionRequestSentMessage", bea.Id.ToString()));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class OutboxTests(ApiFixture api)
             await Task.WhenAll(SendRequest(ana, bea), SendRequest(bea, ana));
 
             var events = await api.UseDbAsync(db => db.Set<MassTransit.EntityFrameworkCoreIntegration.OutboxMessage>()
-                .Where(x => x.MessageType.Contains("ConnectionRequestSent") && x.Body.Contains(ana.Id.ToString()) && x.Body.Contains(bea.Id.ToString()))
+                .Where(x => x.MessageType.Contains("ConnectionRequestSentMessage") && x.Body.Contains(ana.Id.ToString()) && x.Body.Contains(bea.Id.ToString()))
                 .CountAsync());
             Assert.Equal(1, events);
         }
@@ -135,7 +135,7 @@ public class OutboxTests(ApiFixture api)
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var queued = Assert.Single(await api.OutboxMessagesAsync("StudySessionInvited", conversationId.ToString()));
+        var queued = Assert.Single(await api.OutboxMessagesAsync("StudySessionInvitedMessage", conversationId.ToString()));
         Assert.Equal(host.Id, queued.Message().GetProperty("inviterId").GetGuid());
         Assert.Equal([friend.Id], queued.Message().GetProperty("inviteeIds").EnumerateArray().Select(x => x.GetGuid()));
     }
@@ -159,6 +159,6 @@ public class OutboxTests(ApiFixture api)
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await api.OutboxMessagesAsync("StudySessionInvited", conversationId.ToString()));
+        Assert.Empty(await api.OutboxMessagesAsync("StudySessionInvitedMessage", conversationId.ToString()));
     }
 }

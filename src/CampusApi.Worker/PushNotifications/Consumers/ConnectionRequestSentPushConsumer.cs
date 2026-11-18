@@ -1,6 +1,6 @@
 using CampusApi.Data;
-using CampusApi.Messaging;
-using CampusApi.Messaging.Events;
+using MassTransit;
+using CampusApi.Messaging.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Worker.PushNotifications.Consumers;
@@ -8,10 +8,13 @@ namespace CampusApi.Worker.PushNotifications.Consumers;
 public class ConnectionRequestSentPushConsumer(
     CampusDbContext dbContext,
     IPushNotificationSender pushNotificationSender
-) : IEventConsumer<ConnectionRequestSent>
+) : IConsumer<ConnectionRequestSentMessage>
 {
-    public async Task ConsumeAsync(ConnectionRequestSent connectionRequestSent, CancellationToken cancellationToken)
+    public async Task Consume(ConsumeContext<ConnectionRequestSentMessage> context)
     {
+        var connectionRequestSent = context.Message;
+        var cancellationToken = context.CancellationToken;
+
         var requesterName = await dbContext.Users
             .Where(x => x.Id == connectionRequestSent.RequesterId)
             .Select(x => x.DisplayName)
