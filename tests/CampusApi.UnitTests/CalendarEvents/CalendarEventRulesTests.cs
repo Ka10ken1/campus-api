@@ -98,4 +98,16 @@ public class CalendarEventRulesTests
     {
         Assert.True(Validate(isAllDay: true).IsAllDay);
     }
+
+    [Fact]
+    public void Reminds_the_given_minutes_before_the_start()
+    {
+        Assert.Equal(Start.AddMinutes(-30), CalendarEventRules.RemindAt(Start, 30));
+    }
+
+    [Fact]
+    public void Has_no_reminder_time_without_a_reminder()
+    {
+        Assert.Null(CalendarEventRules.RemindAt(Start, null));
+    }
 }
