@@ -47,6 +47,7 @@ public class CreateCalendarEventHandler(
             EndsAt = data.EndsAt,
             IsAllDay = data.IsAllDay,
             ReminderMinutesBefore = data.ReminderMinutesBefore,
+            RemindAt = CalendarEventRules.RemindAt(data.StartsAt, data.ReminderMinutesBefore),
             CreatedAt = now
         };
 

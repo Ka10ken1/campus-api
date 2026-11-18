@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Features.CalendarEvents;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
@@ -47,6 +48,7 @@ public class UpdateStudySessionHandler(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var eventLocation = data.Location ?? data.OnlineUrl;
+        var remindAt = CalendarEventRules.RemindAt(data.StartsAt, StudySessionLimits.DefaultReminderMinutes);
 
         await dbContext.CalendarEvents
             .Where(x => x.StudySessionId == session.Id)
@@ -54,7 +56,10 @@ public class UpdateStudySessionHandler(
                 .SetProperty(e => e.Title, data.Title)
                 .SetProperty(e => e.Location, eventLocation)
                 .SetProperty(e => e.StartsAt, data.StartsAt)
-                .SetProperty(e => e.EndsAt, data.EndsAt), cancellationToken);
+                .SetProperty(e => e.EndsAt, data.EndsAt)
+                .SetProperty(e => e.ReminderMinutesBefore, StudySessionLimits.DefaultReminderMinutes)
+                .SetProperty(e => e.RemindAt, remindAt)
+                .SetProperty(e => e.ReminderSentAt, (DateTimeOffset?)null), cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
 
