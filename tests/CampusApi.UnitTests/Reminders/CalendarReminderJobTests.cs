@@ -23,7 +23,7 @@ public class CalendarReminderJobTests
 
     private CalendarReminderJob Job => new(_dbContext, _sender, new FixedTimeProvider(Now));
 
-    private CalendarEvent AddEvent(DateTimeOffset startsAt, int? reminderMinutesBefore = 15, string? location = null, Guid? studySessionId = null, DateTimeOffset? reminderSentAt = null)
+    private CalendarEvent AddEvent(DateTimeOffset startsAt, int? reminderMinutesBefore = 15, string? location = null, Guid? studySessionId = null, DateTimeOffset? reminderSentAt = null, bool isAllDay = false)
     {
         var calendarEvent = new CalendarEvent
         {
@@ -32,7 +32,8 @@ public class CalendarReminderJobTests
             Title = "Algorithms lecture",
             Location = location,
             StartsAt = startsAt,
-            EndsAt = startsAt.AddHours(1),
+            EndsAt = isAllDay ? startsAt.AddDays(1) : startsAt.AddHours(1),
+            IsAllDay = isAllDay,
             ReminderMinutesBefore = reminderMinutesBefore,
             RemindAt = reminderMinutesBefore is null ? null : startsAt.AddMinutes(-reminderMinutesBefore.Value),
             ReminderSentAt = reminderSentAt,
@@ -127,5 +128,39 @@ public class CalendarReminderJobTests
         await Job.RunAsync(CancellationToken.None);
 
         Assert.Empty(_sender.Sent);
+    }
+
+    [Fact]
+    public async Task Sends_an_all_day_reminder_on_the_morning_of_the_event()
+    {
+        var calendarEvent = AddEvent(Now.AddHours(-9), reminderMinutesBefore: -9 * 60, location: "Campus", isAllDay: true);
+
+        await Job.RunAsync(CancellationToken.None);
+
+        Assert.Equal("Today at Campus", Assert.Single(_sender.Sent).Message.Body);
+        Assert.Equal(Now, calendarEvent.ReminderSentAt);
+    }
+
+    [Theory]
+    [InlineData(15, "Tomorrow")]
+    [InlineData(39, "In 2 days")]
+    public async Task Says_how_many_days_until_an_all_day_event(int hoursUntilStart, string body)
+    {
+        AddEvent(Now.AddHours(hoursUntilStart), reminderMinutesBefore: hoursUntilStart * 60, isAllDay: true);
+
+        await Job.RunAsync(CancellationToken.None);
+
+        Assert.Equal(body, Assert.Single(_sender.Sent).Message.Body);
+    }
+
+    [Fact]
+    public async Task Marks_all_day_events_that_already_ended_without_sending()
+    {
+        var calendarEvent = AddEvent(Now.AddDays(-2), reminderMinutesBefore: -9 * 60, isAllDay: true);
+
+        await Job.RunAsync(CancellationToken.None);
+
+        Assert.Empty(_sender.Sent);
+        Assert.Equal(Now, calendarEvent.ReminderSentAt);
     }
 }
