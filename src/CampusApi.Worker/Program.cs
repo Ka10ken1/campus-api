@@ -1,8 +1,10 @@
 using CampusApi.Data;
 using CampusApi.Messaging;
 using CampusApi.Observability;
+using CampusApi.Storage;
 using CampusApi.Worker.Observability;
 using CampusApi.Worker.Email;
+using CampusApi.Worker.Cleanup;
 using CampusApi.Worker.PushNotifications.Consumers;
 using CampusApi.Worker.PushNotifications;
 using CampusApi.Worker.Reminders;
@@ -18,6 +20,9 @@ builder.Services.AddHealthChecks().AddDbContextCheck<CampusDbContext>("database"
 builder.Services.AddSingleton<HangfireMetrics>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CalendarReminderJob>();
+builder.Services.AddScoped<ExpiredRefreshTokensCleanupJob>();
+builder.Services.AddScoped<UnverifiedUniversityEmailsCleanupJob>();
+builder.Services.AddScoped<AbandonedUploadsCleanupJob>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
@@ -41,6 +46,7 @@ builder.Services.AddHangfire(configuration => configuration
 builder.Services.AddHangfireServer();
 builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddPushNotifications(builder.Configuration);
+builder.Services.AddFileStorage(builder.Configuration);
 builder.Services.AddEventBus(builder.Configuration, bus =>
 {
     bus.AddConsumer<MessageSentPushConsumer>();
@@ -54,8 +60,12 @@ var app = builder.Build();
 
 app.Services.GetRequiredService<HangfireMetrics>();
 
-app.Services.GetRequiredService<IRecurringJobManager>()
-    .AddOrUpdate<CalendarReminderJob>(CalendarReminderJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Minutely());
+var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
+
+recurringJobs.AddOrUpdate<CalendarReminderJob>(CalendarReminderJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Minutely());
+recurringJobs.AddOrUpdate<ExpiredRefreshTokensCleanupJob>(ExpiredRefreshTokensCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3));
+recurringJobs.AddOrUpdate<UnverifiedUniversityEmailsCleanupJob>(UnverifiedUniversityEmailsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3, 15));
+recurringJobs.AddOrUpdate<AbandonedUploadsCleanupJob>(AbandonedUploadsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Hourly(30));
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");

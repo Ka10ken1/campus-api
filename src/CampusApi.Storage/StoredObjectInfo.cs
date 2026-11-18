@@ -1,3 +1,3 @@
-namespace CampusApi.Api.Common.FileStorage;
+namespace CampusApi.Storage;
 
 public record StoredObjectInfo(long SizeBytes, string? ContentType);

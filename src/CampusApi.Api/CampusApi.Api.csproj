@@ -8,7 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AWSSDK.S3" Version="4.0.104.8" />
     <PackageReference Include="Google.Apis.Auth" Version="1.77.0" />
     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageReference Include="Hangfire.PostgreSql" Version="1.21.1" />
@@ -27,6 +26,7 @@
     <ProjectReference Include="..\CampusApi.Data\CampusApi.Data.csproj" />
     <ProjectReference Include="..\CampusApi.Messaging\CampusApi.Messaging.csproj" />
     <ProjectReference Include="..\CampusApi.Observability\CampusApi.Observability.csproj" />
+    <ProjectReference Include="..\CampusApi.Storage\CampusApi.Storage.csproj" />
   </ItemGroup>
 
 </Project>

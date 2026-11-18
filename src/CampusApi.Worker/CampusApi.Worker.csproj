@@ -19,6 +19,7 @@
     <ProjectReference Include="..\CampusApi.Data\CampusApi.Data.csproj" />
     <ProjectReference Include="..\CampusApi.Messaging\CampusApi.Messaging.csproj" />
     <ProjectReference Include="..\CampusApi.Observability\CampusApi.Observability.csproj" />
+    <ProjectReference Include="..\CampusApi.Storage\CampusApi.Storage.csproj" />
   </ItemGroup>
 
 </Project>
