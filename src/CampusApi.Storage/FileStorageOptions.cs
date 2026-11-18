@@ -1,4 +1,4 @@
-namespace CampusApi.Api.Common.FileStorage;
+namespace CampusApi.Storage;
 
 public class FileStorageOptions
 {

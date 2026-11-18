@@ -2,9 +2,10 @@ using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace CampusApi.Api.Common.FileStorage;
+namespace CampusApi.Storage;
 
 public sealed class S3FileStorage : IFileStorage, IDisposable
 {

@@ -1,11 +1,11 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.FileStorage;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Files.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Enums;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Files.CompleteFileUpload;

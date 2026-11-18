@@ -1,4 +1,4 @@
-namespace CampusApi.Api.Features.Files;
+namespace CampusApi.Storage;
 
 public static class FileBucketKeys
 {
