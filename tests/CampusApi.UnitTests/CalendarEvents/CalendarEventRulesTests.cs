@@ -100,6 +100,32 @@ public class CalendarEventRulesTests
     }
 
     [Fact]
+    public void Accepts_a_reminder_later_on_the_day_for_all_day_events()
+    {
+        var calendarEvent = Validate(endsAt: Start.AddDays(1), isAllDay: true, reminderMinutesBefore: -9 * 60);
+
+        Assert.Equal(-9 * 60, calendarEvent.ReminderMinutesBefore);
+    }
+
+    [Fact]
+    public void Rejects_a_reminder_after_the_start_for_timed_events()
+    {
+        Assert.Throws<BadRequestException>(() => Validate(reminderMinutesBefore: -9 * 60));
+    }
+
+    [Fact]
+    public void Rejects_an_all_day_reminder_past_the_first_day()
+    {
+        Assert.Throws<BadRequestException>(() => Validate(endsAt: Start.AddDays(1), isAllDay: true, reminderMinutesBefore: CalendarLimits.MinAllDayReminderMinutes - 1));
+    }
+
+    [Fact]
+    public void Reminds_after_the_start_when_the_minutes_are_negative()
+    {
+        Assert.Equal(Start.AddHours(9), CalendarEventRules.RemindAt(Start, -9 * 60));
+    }
+
+    [Fact]
     public void Reminds_the_given_minutes_before_the_start()
     {
         Assert.Equal(Start.AddMinutes(-30), CalendarEventRules.RemindAt(Start, 30));

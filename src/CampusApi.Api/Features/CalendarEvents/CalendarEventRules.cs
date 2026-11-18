@@ -61,9 +61,11 @@ public static class CalendarEventRules
             throw new BadRequestException($"An event can last at most {CalendarLimits.MaxDuration.TotalDays} days.");
         }
 
-        if (reminderMinutesBefore is < 0 or > CalendarLimits.MaxReminderMinutes)
+        var minReminder = isAllDay ? CalendarLimits.MinAllDayReminderMinutes : 0;
+
+        if (reminderMinutesBefore < minReminder || reminderMinutesBefore > CalendarLimits.MaxReminderMinutes)
         {
-            throw new BadRequestException($"Reminder must be between 0 and {CalendarLimits.MaxReminderMinutes} minutes.");
+            throw new BadRequestException($"Reminder must be between {minReminder} and {CalendarLimits.MaxReminderMinutes} minutes.");
         }
 
         return new ValidatedEvent(normalizedTitle, normalizedNotes, normalizedLocation, start, end, isAllDay, reminderMinutesBefore);
