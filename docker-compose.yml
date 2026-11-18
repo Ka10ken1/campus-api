@@ -6,15 +6,17 @@ x-rabbitmq: &rabbitmq
   RabbitMq__UserName: ${RABBITMQ_USER}
   RabbitMq__Password: ${RABBITMQ_PASSWORD}
 
-x-api-environment: &api-environment
-  <<: [*database-connection, *rabbitmq]
-  ASPNETCORE_ENVIRONMENT: Production
-  Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
-  Google__ClientIds__0: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID}
+x-file-storage: &file-storage
   FileStorage__Endpoint: ${FILE_STORAGE_ENDPOINT:?set FILE_STORAGE_ENDPOINT}
   FileStorage__AccessKeyId: ${FILE_STORAGE_ACCESS_KEY_ID:?set FILE_STORAGE_ACCESS_KEY_ID}
   FileStorage__SecretAccessKey: ${FILE_STORAGE_SECRET_ACCESS_KEY:?set FILE_STORAGE_SECRET_ACCESS_KEY}
   FileStorage__PublicUrlTemplate: ${FILE_STORAGE_PUBLIC_URL_TEMPLATE:?set FILE_STORAGE_PUBLIC_URL_TEMPLATE}
+
+x-api-environment: &api-environment
+  <<: [*database-connection, *rabbitmq, *file-storage]
+  ASPNETCORE_ENVIRONMENT: Production
+  Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
+  Google__ClientIds__0: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID}
   ForwardedHeaders__KnownNetworks__0: ${PROXY_NETWORK:-172.16.0.0/12}
 
 services:
@@ -85,7 +87,7 @@ services:
       dockerfile: docker/worker.Dockerfile
     restart: unless-stopped
     environment:
-      <<: [*database-connection, *rabbitmq]
+      <<: [*database-connection, *rabbitmq, *file-storage]
       DOTNET_ENVIRONMENT: Production
       ASPNETCORE_ENVIRONMENT: Production
       Email__Host: ${EMAIL_HOST:?set EMAIL_HOST}

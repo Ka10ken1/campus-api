@@ -4,9 +4,9 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.FileStorage;
 using CampusApi.Messaging;
 using CampusApi.Observability;
+using CampusApi.Storage;
 using MassTransit;
 using Hangfire;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -65,18 +65,7 @@ builder.Services.AddScoped<IExternalTokenValidator, GoogleTokenValidator>();
 
 builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSection("UniversityEmail"));
 
-var fileStorageSection = builder.Configuration.GetSection("FileStorage");
-var fileStorageOptions = fileStorageSection.Get<FileStorageOptions>() ?? new FileStorageOptions();
-
-if (string.IsNullOrWhiteSpace(fileStorageOptions.Endpoint)
-    || string.IsNullOrWhiteSpace(fileStorageOptions.AccessKeyId)
-    || string.IsNullOrWhiteSpace(fileStorageOptions.SecretAccessKey))
-{
-    throw new InvalidOperationException("'FileStorage:Endpoint', 'FileStorage:AccessKeyId' and 'FileStorage:SecretAccessKey' must be configured.");
-}
-
-builder.Services.Configure<FileStorageOptions>(fileStorageSection);
-builder.Services.AddSingleton<IFileStorage, S3FileStorage>();
+builder.Services.AddFileStorage(builder.Configuration);
 
 builder.Services.AddScoped<IAuthorizationHandler, AdminAuthorizationHandler>();
 builder.Services.AddAuthorization(options => options.AddPolicy(AdminPolicy.Name, policy => policy

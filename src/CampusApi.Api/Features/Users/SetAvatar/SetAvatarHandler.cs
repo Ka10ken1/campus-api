@@ -1,12 +1,11 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.FileStorage;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
-using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
+using CampusApi.Storage;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 

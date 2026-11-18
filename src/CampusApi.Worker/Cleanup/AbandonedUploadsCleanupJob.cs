@@ -1,0 +1,53 @@
+using CampusApi.Data;
+using CampusApi.Data.Enums;
+using CampusApi.Storage;
+using Hangfire;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusApi.Worker.Cleanup;
+
+public class AbandonedUploadsCleanupJob(
+    CampusDbContext dbContext,
+    IFileStorage fileStorage,
+    TimeProvider timeProvider,
+    ILogger<AbandonedUploadsCleanupJob> logger
+)
+{
+    public const string JobId = "cleanup-abandoned-uploads";
+
+    public static readonly TimeSpan KeepFor = TimeSpan.FromDays(1);
+
+    private const int BatchSize = 200;
+
+    [DisableConcurrentExecution(600)]
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var cutoff = now - KeepFor;
+
+        var abandoned = await dbContext.FileObjects
+            .Where(x => x.Status == FileStatus.Pending && x.CreatedOn < cutoff)
+            .OrderBy(x => x.CreatedOn)
+            .Take(BatchSize)
+            .ToListAsync(cancellationToken);
+
+        foreach (var file in abandoned)
+        {
+            try
+            {
+                await fileStorage.DeleteObjectAsync(FileBucketKeys.Staging, file.StorageKey, cancellationToken);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logger.LogWarning(e, "Could not delete the abandoned upload {StorageKey}; will retry on the next run.", file.StorageKey);
+
+                continue;
+            }
+
+            file.Status = FileStatus.Deleted;
+            file.DeletedOn = now;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+}
