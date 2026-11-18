@@ -25,6 +25,8 @@ public static class MessagingExtensions
                 return;
             }
 
+            bus.AddPublishMessageScheduler();
+
             bus.UsingRabbitMq((context, rabbitMq) =>
             {
                 rabbitMq.Host(options.Host, options.Port, options.VirtualHost, host =>
@@ -33,6 +35,8 @@ public static class MessagingExtensions
                     host.Password(options.Password);
                 });
 
+                rabbitMq.UsePublishMessageScheduler();
+                rabbitMq.UseDelayedRedelivery(redelivery => redelivery.Intervals(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)));
                 rabbitMq.UseMessageRetry(retry => retry.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2)));
                 rabbitMq.ConfigureEndpoints(context);
             });

@@ -17,12 +17,7 @@ public class FilesController(
     [HttpPost]
     public async Task<ActionResult<FileUploadResponse>> CreateFileUpload(CreateFileUploadRequest request, CancellationToken cancellationToken)
     {
-        var command = new CreateFileUploadCommand(
-            request.Bucket,
-            request.FileName,
-            request.ContentType,
-            request.SizeBytes,
-            request.MediaStoreId);
+        var command = new CreateFileUploadCommand(request.FileName, request.ContentType, request.SizeBytes);
 
         var response = await sender.Send(command, cancellationToken);
 

@@ -1,4 +1,5 @@
 using CampusApi.Api.Features.Auth.External;
+using CampusApi.Storage;
 using MassTransit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -10,6 +11,8 @@ namespace CampusApi.IntegrationTests.Infrastructure;
 
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    public FakeFileStorage Storage { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -21,6 +24,9 @@ public class ApiFactory : WebApplicationFactory<Program>
                 options.WaitUntilStarted = false;
                 options.StopTimeout = TimeSpan.FromSeconds(1);
             });
+
+            services.RemoveAll<IFileStorage>();
+            services.AddSingleton<IFileStorage>(Storage);
 
             services.RemoveAll<IExternalTokenValidator>();
             services.AddScoped<IExternalTokenValidator, FakeExternalTokenValidator>();

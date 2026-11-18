@@ -28,6 +28,7 @@ public class GetGroupHandler(
                 Id = x.ConversationId,
                 Name = x.Conversation!.Name!,
                 Description = x.Conversation.Description,
+                PhotoUrl = x.Conversation.PhotoUrl,
                 MyRole = x.Role,
                 CreatedAt = x.Conversation.CreatedAt,
                 Members = x.Conversation.Participants

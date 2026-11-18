@@ -42,10 +42,15 @@ public class CreateReportHandler(
             var message = await dbContext.Messages
                 .Where(x => x.Id == messageId
                             && x.Conversation!.Participants.Any(p => p.UserId == userId))
-                .Select(x => new { x.SenderId, x.Body })
+                .Select(x => new { x.SenderId, x.Body, x.DeletedAt })
                 .SingleOrDefaultAsync(cancellationToken);
 
             EntityNotFoundException.ThrowIfNull(message, nameof(Message), messageId);
+
+            if (message.DeletedAt is not null)
+            {
+                throw new ConflictException("This message was deleted.");
+            }
 
             reportedUserId = message.SenderId;
             messageBody = message.Body;

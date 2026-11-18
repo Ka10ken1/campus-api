@@ -25,6 +25,8 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<Conversation> Conversations { get; set; }
     public DbSet<ConversationParticipant> ConversationParticipants { get; set; }
     public DbSet<Message> Messages { get; set; }
+    public DbSet<MessageReaction> MessageReactions { get; set; }
+    public DbSet<Reaction> Reactions { get; set; }
     public DbSet<BlockedUser> BlockedUsers { get; set; }
     public DbSet<ConnectionRequest> ConnectionRequests { get; set; }
     public DbSet<Skill> Skills { get; set; }

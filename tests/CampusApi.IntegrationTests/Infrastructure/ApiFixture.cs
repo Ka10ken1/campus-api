@@ -53,6 +53,28 @@ public class ApiFixture : IAsyncLifetime
 
     public HttpClient CreateAnonymousClient() => _factory.CreateClient();
 
+    public FakeFileStorage Storage => _factory.Storage;
+
+    public static readonly byte[] JpegBytes = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1, 1, 1];
+    public static readonly byte[] PdfBytes = "%PDF-1.7\nnotes"u8.ToArray();
+
+    /// Uploads a file the way the app does: ask for a slot, put the bytes in storage, then complete it.
+    public async Task<Guid> UploadAsync(TestUser user, byte[] bytes, string contentType = "image/jpeg", string fileName = "board.jpg")
+    {
+        var slot = await user.Client.PostAsJsonAsync("/files", new { fileName, contentType, sizeBytes = bytes.Length });
+        slot.EnsureSuccessStatusCode();
+
+        var fileId = (await slot.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("fileId").GetGuid();
+        var storageKey = await UseDbAsync(db => db.FileObjects.Where(x => x.Id == fileId).Select(x => x.StorageKey).SingleAsync());
+
+        Storage.Put(CampusApi.Storage.FileBucketKeys.Staging, storageKey, bytes, contentType);
+
+        var complete = await user.Client.PostAsync($"/files/{fileId}/complete", null);
+        complete.EnsureSuccessStatusCode();
+
+        return fileId;
+    }
+
     public async Task<TestUser> CreateAdminAsync()
     {
         var admin = await CreateUserAsync("Admin");
@@ -86,6 +108,7 @@ public class ApiFixture : IAsyncLifetime
         Environment.SetEnvironmentVariable("FileStorage__Endpoint", "http://localhost:9");
         Environment.SetEnvironmentVariable("FileStorage__AccessKeyId", "test");
         Environment.SetEnvironmentVariable("FileStorage__SecretAccessKey", "test");
+        Environment.SetEnvironmentVariable("FileStorage__CreateBucketsOnStartup", "false");
         Environment.SetEnvironmentVariable("RabbitMq__Host", "127.0.0.1");
         Environment.SetEnvironmentVariable("RabbitMq__Port", "1");
     }

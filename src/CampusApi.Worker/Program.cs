@@ -11,6 +11,7 @@ using CampusApi.Worker.Reminders;
 using Hangfire;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Hangfire.PostgreSql;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -49,6 +50,7 @@ builder.Services.AddPushNotifications(builder.Configuration);
 builder.Services.AddFileStorage(builder.Configuration);
 builder.Services.AddEventBus(builder.Configuration, bus =>
 {
+    bus.AddHangfireConsumers();
     bus.AddConsumer<MessageSentPushConsumer>();
     bus.AddConsumer<ConnectionRequestSentPushConsumer>();
     bus.AddConsumer<ConnectionRequestAcceptedPushConsumer>();

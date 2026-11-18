@@ -1,5 +1,6 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
+using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
@@ -159,5 +160,37 @@ public class MessageSentPushConsumerTests
         await Consumer.Consume(TestConsumeContext.For(messageSent));
 
         Assert.Empty(_sender.Sent);
+    }
+
+    private MessageSentMessage AddAttachment(MessageSentMessage messageSent, string contentType)
+    {
+        var file = new FileObject
+        {
+            Id = Guid.NewGuid(),
+            CreatedByUserId = _senderId,
+            BucketId = Guid.NewGuid(),
+            MediaStoreId = Guid.NewGuid(),
+            StorageKey = "store/file",
+            ContentType = contentType
+        };
+
+        _dbContext.FileObjects.Add(file);
+        _dbContext.Messages.Find(messageSent.MessageId)!.AttachmentFileId = file.Id;
+        _dbContext.SaveChanges();
+
+        return messageSent;
+    }
+
+    [Theory]
+    [InlineData("image/jpeg", "", "Photo")]
+    [InlineData("application/pdf", "", "Document")]
+    [InlineData("image/png", "Board from today", "Photo: Board from today")]
+    public async Task Describes_attachments_in_the_preview(string contentType, string caption, string preview)
+    {
+        var messageSent = AddAttachment(AddMessage(caption), contentType);
+
+        await Consumer.Consume(TestConsumeContext.For(messageSent));
+
+        Assert.Equal(preview, Assert.Single(_sender.Sent).Message.Body);
     }
 }
