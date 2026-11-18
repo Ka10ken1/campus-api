@@ -8,7 +8,7 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
@@ -138,7 +138,7 @@ public class SendConnectionRequestHandler(
 
     private Task PublishRequestSentAsync(Guid requesterId, Guid receiverId, CancellationToken cancellationToken)
     {
-        return publishEndpoint.Publish(new ConnectionRequestSent
+        return publishEndpoint.Publish(new ConnectionRequestSentMessage
         {
             RequesterId = requesterId,
             ReceiverId = receiverId

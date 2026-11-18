@@ -1,10 +1,8 @@
 using CampusApi.Data;
 using CampusApi.Messaging;
-using CampusApi.Messaging.Events;
 using CampusApi.Observability;
 using CampusApi.Worker.Observability;
 using CampusApi.Worker.Email;
-using CampusApi.Worker.Events;
 using CampusApi.Worker.PushNotifications.Consumers;
 using CampusApi.Worker.PushNotifications;
 using Hangfire;
@@ -42,11 +40,11 @@ builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddPushNotifications(builder.Configuration);
 builder.Services.AddEventBus(builder.Configuration, bus =>
 {
-    bus.AddEventConsumer<MessageSent, MessageSentPushConsumer>();
-    bus.AddEventConsumer<ConnectionRequestSent, ConnectionRequestSentPushConsumer>();
-    bus.AddEventConsumer<ConnectionRequestAccepted, ConnectionRequestAcceptedPushConsumer>();
-    bus.AddEventConsumer<StudySessionInvited, StudySessionInvitedPushConsumer>();
-    bus.AddEventConsumer<UniversityEmailVerificationRequested, UniversityEmailVerificationRequestedEmailConsumer>();
+    bus.AddConsumer<MessageSentPushConsumer>();
+    bus.AddConsumer<ConnectionRequestSentPushConsumer>();
+    bus.AddConsumer<ConnectionRequestAcceptedPushConsumer>();
+    bus.AddConsumer<StudySessionInvitedPushConsumer>();
+    bus.AddConsumer<UniversityEmailVerificationRequestedEmailConsumer>();
 });
 
 var app = builder.Build();

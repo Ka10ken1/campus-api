@@ -1,6 +1,6 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.PushNotifications;
 using CampusApi.Worker.PushNotifications.Consumers;
@@ -17,7 +17,7 @@ public class StudySessionInvitedPushConsumerTests
 
     private StudySessionInvitedPushConsumer Consumer => new(_dbContext, _sender);
 
-    private StudySessionInvited EventFor(params Guid[] inviteeIds) => new()
+    private StudySessionInvitedMessage EventFor(params Guid[] inviteeIds) => new()
     {
         SessionId = _sessionId,
         ConversationId = _conversationId,
@@ -33,7 +33,7 @@ public class StudySessionInvitedPushConsumerTests
         _dbContext.Users.Add(new User { Id = _inviterId, DisplayName = "Nino" });
         _dbContext.SaveChanges();
 
-        await Consumer.ConsumeAsync(EventFor(first, second), CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(EventFor(first, second)));
 
         var notification = Assert.Single(_sender.Sent);
         Assert.Equal([first, second], notification.UserIds);
@@ -48,7 +48,7 @@ public class StudySessionInvitedPushConsumerTests
         _dbContext.Users.Add(new User { Id = _inviterId, DisplayName = "Nino" });
         _dbContext.SaveChanges();
 
-        await Consumer.ConsumeAsync(EventFor(Guid.NewGuid()), CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(EventFor(Guid.NewGuid())));
 
         var data = Assert.Single(_sender.Sent).Message.Data;
         Assert.Equal("study_session", data["type"]);
@@ -59,7 +59,7 @@ public class StudySessionInvitedPushConsumerTests
     [Fact]
     public async Task Sends_nothing_when_the_inviter_does_not_exist()
     {
-        await Consumer.ConsumeAsync(EventFor(Guid.NewGuid()), CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(EventFor(Guid.NewGuid())));
 
         Assert.Empty(_sender.Sent);
     }

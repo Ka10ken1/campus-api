@@ -20,7 +20,7 @@ public class UniversityEmailTests(ApiFixture api)
 
     private async Task<JsonElement> SentVerification(string email)
     {
-        var events = await api.OutboxMessagesAsync("UniversityEmailVerificationRequested", email);
+        var events = await api.OutboxMessagesAsync("UniversityEmailVerificationRequestedMessage", email);
 
         return Assert.Single(events).Message();
     }
@@ -98,7 +98,7 @@ public class UniversityEmailTests(ApiFixture api)
         var response = await Add(user, email);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await api.OutboxMessagesAsync("UniversityEmailVerificationRequested", email));
+        Assert.Empty(await api.OutboxMessagesAsync("UniversityEmailVerificationRequestedMessage", email));
     }
 
     [Fact]

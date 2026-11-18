@@ -1,6 +1,6 @@
-namespace CampusApi.Messaging.Events;
+namespace CampusApi.Messaging.Contracts;
 
-public record ConnectionRequestAccepted
+public record ConnectionRequestAcceptedMessage
 {
     public required Guid RequesterId { get; init; }
     public required Guid AccepterId { get; init; }

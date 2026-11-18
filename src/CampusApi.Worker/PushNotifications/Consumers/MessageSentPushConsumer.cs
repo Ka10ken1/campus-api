@@ -1,6 +1,6 @@
 using CampusApi.Data;
-using CampusApi.Messaging;
-using CampusApi.Messaging.Events;
+using MassTransit;
+using CampusApi.Messaging.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Worker.PushNotifications.Consumers;
@@ -8,12 +8,15 @@ namespace CampusApi.Worker.PushNotifications.Consumers;
 public class MessageSentPushConsumer(
     CampusDbContext dbContext,
     IPushNotificationSender pushNotificationSender
-) : IEventConsumer<MessageSent>
+) : IConsumer<MessageSentMessage>
 {
     private const int PreviewLength = 120;
 
-    public async Task ConsumeAsync(MessageSent messageSent, CancellationToken cancellationToken)
+    public async Task Consume(ConsumeContext<MessageSentMessage> context)
     {
+        var messageSent = context.Message;
+        var cancellationToken = context.CancellationToken;
+
         var blockedByIds = await dbContext.BlockedUsers
             .Where(x => x.BlockedUserId == messageSent.SenderId && messageSent.RecipientIds.Contains(x.UserId))
             .Select(x => x.UserId)

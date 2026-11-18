@@ -1,6 +1,6 @@
-namespace CampusApi.Messaging.Events;
+namespace CampusApi.Messaging.Contracts;
 
-public record StudySessionInvited
+public record StudySessionInvitedMessage
 {
     public required Guid SessionId { get; init; }
     public required Guid ConversationId { get; init; }

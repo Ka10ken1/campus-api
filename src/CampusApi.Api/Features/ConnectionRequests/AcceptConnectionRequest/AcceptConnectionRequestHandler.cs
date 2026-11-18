@@ -6,7 +6,7 @@ using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Enums;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using MassTransit;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +38,7 @@ public class AcceptConnectionRequestHandler(
         request.Status = ConnectionRequestStatus.Accepted;
         request.RespondedAt = timeProvider.GetUtcNow();
 
-        await publishEndpoint.Publish(new ConnectionRequestAccepted
+        await publishEndpoint.Publish(new ConnectionRequestAcceptedMessage
         {
             RequesterId = request.RequesterId,
             AccepterId = userId
