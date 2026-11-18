@@ -1,6 +1,6 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Messaging.Events;
+using CampusApi.Messaging.Contracts;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.PushNotifications;
 using CampusApi.Worker.PushNotifications.Consumers;
@@ -16,7 +16,7 @@ public class ConnectionRequestAcceptedPushConsumerTests
 
     private ConnectionRequestAcceptedPushConsumer Consumer => new(_dbContext, _sender);
 
-    private ConnectionRequestAccepted Event => new() { RequesterId = _requesterId, AccepterId = _accepterId };
+    private ConnectionRequestAcceptedMessage Event => new() { RequesterId = _requesterId, AccepterId = _accepterId };
 
     [Fact]
     public async Task Tells_the_requester_who_accepted()
@@ -24,7 +24,7 @@ public class ConnectionRequestAcceptedPushConsumerTests
         _dbContext.Users.Add(new User { Id = _accepterId, DisplayName = "Bea" });
         _dbContext.SaveChanges();
 
-        await Consumer.ConsumeAsync(Event, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(Event));
 
         var notification = Assert.Single(_sender.Sent);
         Assert.Equal([_requesterId], notification.UserIds);
@@ -39,7 +39,7 @@ public class ConnectionRequestAcceptedPushConsumerTests
         _dbContext.Users.Add(new User { Id = _accepterId, DisplayName = "Bea" });
         _dbContext.SaveChanges();
 
-        await Consumer.ConsumeAsync(Event, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(Event));
 
         var data = Assert.Single(_sender.Sent).Message.Data;
         Assert.Equal("connection_accepted", data["type"]);
@@ -49,7 +49,7 @@ public class ConnectionRequestAcceptedPushConsumerTests
     [Fact]
     public async Task Sends_nothing_when_the_accepter_does_not_exist()
     {
-        await Consumer.ConsumeAsync(Event, CancellationToken.None);
+        await Consumer.Consume(TestConsumeContext.For(Event));
 
         Assert.Empty(_sender.Sent);
     }

@@ -1,6 +1,6 @@
-namespace CampusApi.Messaging.Events;
+namespace CampusApi.Messaging.Contracts;
 
-public record MessageSent
+public record MessageSentMessage
 {
     public required Guid MessageId { get; init; }
     public required Guid ConversationId { get; init; }

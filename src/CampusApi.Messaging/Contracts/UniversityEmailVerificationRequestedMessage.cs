@@ -1,6 +1,6 @@
-namespace CampusApi.Messaging.Events;
+namespace CampusApi.Messaging.Contracts;
 
-public record UniversityEmailVerificationRequested
+public record UniversityEmailVerificationRequestedMessage
 {
     public required string Email { get; init; }
     public required string Code { get; init; }
