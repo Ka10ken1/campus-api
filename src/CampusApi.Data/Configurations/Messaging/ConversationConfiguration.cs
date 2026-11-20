@@ -24,9 +24,9 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
         builder.HasIndex(x => x.DirectKey).IsUnique().HasFilter("direct_key IS NOT NULL");
         builder.HasIndex(x => x.MediaStoreId).IsUnique();
 
-        builder.HasOne(x => x.CreatedBy)
+        builder.HasOne(x => x.CreatedByUser)
             .WithMany()
-            .HasForeignKey(x => x.CreatedById)
+            .HasForeignKey(x => x.CreatedByUserId)
             .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(x => x.PhotoFile)

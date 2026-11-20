@@ -7,8 +7,8 @@ public class AdminAction
 {
     public Guid Id { get; set; }
 
-    public Guid AdminId { get; set; }
-    public User? Admin { get; set; }
+    public Guid AdminUserId { get; set; }
+    public User? AdminUser { get; set; }
 
     public AdminActionType Type { get; set; }
 

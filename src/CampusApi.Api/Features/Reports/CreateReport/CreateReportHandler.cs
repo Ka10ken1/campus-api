@@ -42,7 +42,7 @@ public class CreateReportHandler(
             var message = await dbContext.Messages
                 .Where(x => x.Id == messageId
                             && x.Conversation!.Participants.Any(p => p.UserId == userId))
-                .Select(x => new { x.SenderId, x.Body, x.DeletedAt })
+                .Select(x => new { x.SenderUserId, x.Body, x.DeletedAt })
                 .SingleOrDefaultAsync(cancellationToken);
 
             EntityNotFoundException.ThrowIfNull(message, nameof(Message), messageId);
@@ -52,7 +52,7 @@ public class CreateReportHandler(
                 throw new ConflictException("This message was deleted.");
             }
 
-            reportedUserId = message.SenderId;
+            reportedUserId = message.SenderUserId;
             messageBody = message.Body;
         }
         else if (command.UserId is { } targetId)
@@ -77,7 +77,7 @@ public class CreateReportHandler(
         }
 
         var alreadyReported = await dbContext.UserReports.AnyAsync(x =>
-            x.ReporterId == userId
+            x.ReporterUserId == userId
             && x.ReportedUserId == reportedUserId
             && x.MessageId == command.MessageId
             && x.Status == UserReportStatus.Open, cancellationToken);
@@ -92,7 +92,7 @@ public class CreateReportHandler(
         dbContext.UserReports.Add(new UserReport
         {
             Id = Guid.CreateVersion7(now),
-            ReporterId = userId,
+            ReporterUserId = userId,
             ReportedUserId = reportedUserId,
             MessageId = command.MessageId,
             MessageBody = messageBody,

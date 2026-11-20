@@ -11,7 +11,7 @@ namespace CampusApi.IntegrationTests.Reports;
 public class ReportTests(ApiFixture api)
 {
     private Task<List<UserReport>> ReportsBy(TestUser reporter) =>
-        api.UseDbAsync(db => db.UserReports.Where(x => x.ReporterId == reporter.Id).ToListAsync());
+        api.UseDbAsync(db => db.UserReports.Where(x => x.ReporterUserId == reporter.Id).ToListAsync());
 
     private async Task<(Guid ConversationId, Guid MessageId)> MessageFromAsync(TestUser sender, TestUser recipient, string body)
     {

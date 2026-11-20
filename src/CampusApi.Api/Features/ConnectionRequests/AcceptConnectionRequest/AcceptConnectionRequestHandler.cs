@@ -26,7 +26,7 @@ public class AcceptConnectionRequestHandler(
         var userId = currentUser.UserId;
 
         var request = await dbContext.ConnectionRequests
-            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.ReceiverId == userId, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.ReceiverUserId == userId, cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(request, nameof(ConnectionRequest), command.RequestId);
 
@@ -40,7 +40,7 @@ public class AcceptConnectionRequestHandler(
 
         await publishEndpoint.Publish(new ConnectionRequestAcceptedMessage
         {
-            RequesterId = request.RequesterId,
+            RequesterId = request.RequesterUserId,
             AccepterId = userId
         }, cancellationToken);
 
@@ -51,7 +51,7 @@ public class AcceptConnectionRequestHandler(
             .Select(x => x.DisplayName)
             .SingleAsync(cancellationToken);
 
-        await connectionNotifier.RequestAcceptedAsync(request.RequesterId, new ConnectionRequestEvent
+        await connectionNotifier.RequestAcceptedAsync(request.RequesterUserId, new ConnectionRequestEvent
         {
             RequestId = request.Id,
             UserId = userId,

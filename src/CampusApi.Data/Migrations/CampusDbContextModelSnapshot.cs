@@ -224,9 +224,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<Guid>("CreatedById")
+                    b.Property<Guid>("CreatedByUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("created_by_id");
+                        .HasColumnName("created_by_user_id");
 
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("timestamp with time zone")
@@ -255,8 +255,8 @@ namespace CampusApi.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_study_sessions");
 
-                    b.HasIndex("CreatedById")
-                        .HasDatabaseName("ix_study_sessions_created_by_id");
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_study_sessions_created_by_user_id");
 
                     b.HasIndex("ConversationId", "StartsAt")
                         .HasDatabaseName("ix_study_sessions_conversation_id_starts_at");
@@ -339,15 +339,15 @@ namespace CampusApi.Data.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("text")
                         .HasColumnName("pair_key")
-                        .HasComputedColumnSql("least(requester_id, receiver_id)::text || ':' || greatest(requester_id, receiver_id)::text", true);
+                        .HasComputedColumnSql("least(requester_user_id, receiver_user_id)::text || ':' || greatest(requester_user_id, receiver_user_id)::text", true);
 
-                    b.Property<Guid>("ReceiverId")
+                    b.Property<Guid>("ReceiverUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("receiver_id");
+                        .HasColumnName("receiver_user_id");
 
-                    b.Property<Guid>("RequesterId")
+                    b.Property<Guid>("RequesterUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("requester_id");
+                        .HasColumnName("requester_user_id");
 
                     b.Property<DateTimeOffset?>("RespondedAt")
                         .HasColumnType("timestamp with time zone")
@@ -366,19 +366,19 @@ namespace CampusApi.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_connection_requests_pair");
 
-                    b.HasIndex("ReceiverId", "Status")
-                        .HasDatabaseName("ix_connection_requests_receiver_id_status");
+                    b.HasIndex("ReceiverUserId", "Status")
+                        .HasDatabaseName("ix_connection_requests_receiver_user_id_status");
 
-                    b.HasIndex("RequesterId", "ReceiverId")
+                    b.HasIndex("RequesterUserId", "ReceiverUserId")
                         .IsUnique()
-                        .HasDatabaseName("ix_connection_requests_requester_id_receiver_id");
+                        .HasDatabaseName("ix_connection_requests_requester_user_id_receiver_user_id");
 
-                    b.HasIndex("RequesterId", "Status")
-                        .HasDatabaseName("ix_connection_requests_requester_id_status");
+                    b.HasIndex("RequesterUserId", "Status")
+                        .HasDatabaseName("ix_connection_requests_requester_user_id_status");
 
                     b.ToTable("connection_requests", null, t =>
                         {
-                            t.HasCheckConstraint("ck_connection_requests_not_self", "requester_id <> receiver_id");
+                            t.HasCheckConstraint("ck_connection_requests_not_self", "requester_user_id <> receiver_user_id");
                         });
                 });
 
@@ -516,9 +516,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<Guid?>("CreatedById")
+                    b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("created_by_id");
+                        .HasColumnName("created_by_user_id");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
@@ -565,8 +565,8 @@ namespace CampusApi.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_conversations");
 
-                    b.HasIndex("CreatedById")
-                        .HasDatabaseName("ix_conversations_created_by_id");
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_conversations_created_by_user_id");
 
                     b.HasIndex("DirectKey")
                         .IsUnique()
@@ -658,9 +658,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reply_to_message_id");
 
-                    b.Property<Guid>("SenderId")
+                    b.Property<Guid>("SenderUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("sender_id");
+                        .HasColumnName("sender_user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_messages");
@@ -673,8 +673,8 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("ReplyToMessageId")
                         .HasDatabaseName("ix_messages_reply_to_message_id");
 
-                    b.HasIndex("SenderId")
-                        .HasDatabaseName("ix_messages_sender_id");
+                    b.HasIndex("SenderUserId")
+                        .HasDatabaseName("ix_messages_sender_user_id");
 
                     b.HasIndex("ConversationId", "CreatedAt")
                         .HasDatabaseName("ix_messages_conversation_id_created_at");
@@ -769,9 +769,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("AdminId")
+                    b.Property<Guid>("AdminUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("admin_id");
+                        .HasColumnName("admin_user_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -805,8 +805,8 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("TargetUserId")
                         .HasDatabaseName("ix_admin_actions_target_user_id");
 
-                    b.HasIndex("AdminId", "CreatedAt")
-                        .HasDatabaseName("ix_admin_actions_admin_id_created_at");
+                    b.HasIndex("AdminUserId", "CreatedAt")
+                        .HasDatabaseName("ix_admin_actions_admin_user_id_created_at");
 
                     b.ToTable("admin_actions", (string)null);
                 });
@@ -846,9 +846,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reported_user_id");
 
-                    b.Property<Guid>("ReporterId")
+                    b.Property<Guid>("ReporterUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("reporter_id");
+                        .HasColumnName("reporter_user_id");
 
                     b.Property<string>("ReviewNote")
                         .HasMaxLength(1000)
@@ -859,9 +859,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reviewed_at");
 
-                    b.Property<Guid?>("ReviewedById")
+                    b.Property<Guid?>("ReviewedByUserId")
                         .HasColumnType("uuid")
-                        .HasColumnName("reviewed_by_id");
+                        .HasColumnName("reviewed_by_user_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -880,18 +880,18 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("ReportedUserId")
                         .HasDatabaseName("ix_user_reports_reported_user_id");
 
-                    b.HasIndex("ReporterId")
-                        .HasDatabaseName("ix_user_reports_reporter_id");
+                    b.HasIndex("ReporterUserId")
+                        .HasDatabaseName("ix_user_reports_reporter_user_id");
 
-                    b.HasIndex("ReviewedById")
-                        .HasDatabaseName("ix_user_reports_reviewed_by_id");
+                    b.HasIndex("ReviewedByUserId")
+                        .HasDatabaseName("ix_user_reports_reviewed_by_user_id");
 
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("ix_user_reports_status_created_at");
 
                     b.ToTable("user_reports", null, t =>
                         {
-                            t.HasCheckConstraint("ck_user_reports_not_self", "reporter_id <> reported_user_id");
+                            t.HasCheckConstraint("ck_user_reports_not_self", "reporter_user_id <> reported_user_id");
                         });
                 });
 
@@ -947,6 +947,322 @@ namespace CampusApi.Data.Migrations
                         .HasDatabaseName("ix_device_tokens_user_id");
 
                     b.ToTable("device_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.Feature", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("integer")
+                        .HasColumnName("period");
+
+                    b.HasKey("Id")
+                        .HasName("pk_features");
+
+                    b.ToTable("features", "service_tiers");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Find students at universities other than your own and those nearby.",
+                            Kind = 1,
+                            Name = "Cross-university discovery",
+                            Period = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Connection requests you can send in 24 hours.",
+                            Kind = 2,
+                            Name = "Connection requests",
+                            Period = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Largest file you can send in a chat, in bytes.",
+                            Kind = 4,
+                            Name = "Chat attachment size",
+                            Period = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Study plans you can have active at the same time.",
+                            Kind = 3,
+                            Name = "Active study plans",
+                            Period = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "AI helper requests per calendar month.",
+                            Kind = 2,
+                            Name = "AI helper requests",
+                            Period = 3
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.FeatureUsage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("FeatureId")
+                        .HasColumnType("integer")
+                        .HasColumnName("feature_id");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_feature_usages");
+
+                    b.HasIndex("FeatureId")
+                        .HasDatabaseName("ix_feature_usages_feature_id");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_feature_usages_occurred_at");
+
+                    b.HasIndex("UserId", "FeatureId", "OccurredAt")
+                        .HasDatabaseName("ix_feature_usages_user_id_feature_id_occurred_at");
+
+                    b.ToTable("feature_usages", "service_tiers");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.ServiceTier", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_tiers");
+
+                    b.ToTable("service_tiers", "service_tiers");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Free"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Pro"
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.ServiceTierGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<Guid?>("GrantedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("granted_by_user_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid?>("RevokedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revoked_by_user_id");
+
+                    b.Property<int>("ServiceTierId")
+                        .HasColumnType("integer")
+                        .HasColumnName("service_tier_id");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_tier_grants");
+
+                    b.HasIndex("GrantedByUserId")
+                        .HasDatabaseName("ix_service_tier_grants_granted_by_user_id");
+
+                    b.HasIndex("RevokedByUserId")
+                        .HasDatabaseName("ix_service_tier_grants_revoked_by_user_id");
+
+                    b.HasIndex("ServiceTierId")
+                        .HasDatabaseName("ix_service_tier_grants_service_tier_id");
+
+                    b.HasIndex("UserId", "StartsAt")
+                        .HasDatabaseName("ix_service_tier_grants_user_id_starts_at");
+
+                    b.ToTable("service_tier_grants", "service_tiers", t =>
+                        {
+                            t.HasCheckConstraint("ck_service_tier_grants_ends_after_starts", "ends_at IS NULL OR ends_at > starts_at");
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.ServiceTierLimit", b =>
+                {
+                    b.Property<int>("ServiceTierId")
+                        .HasColumnType("integer")
+                        .HasColumnName("service_tier_id");
+
+                    b.Property<int>("FeatureId")
+                        .HasColumnType("integer")
+                        .HasColumnName("feature_id");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<long?>("Limit")
+                        .HasColumnType("bigint")
+                        .HasColumnName("limit");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.HasKey("ServiceTierId", "FeatureId")
+                        .HasName("pk_service_tier_limits");
+
+                    b.HasIndex("FeatureId")
+                        .HasDatabaseName("ix_service_tier_limits_feature_id");
+
+                    b.HasIndex("UpdatedByUserId")
+                        .HasDatabaseName("ix_service_tier_limits_updated_by_user_id");
+
+                    b.ToTable("service_tier_limits", "service_tiers", t =>
+                        {
+                            t.HasCheckConstraint("ck_service_tier_limits_limit_not_negative", "\"limit\" IS NULL OR \"limit\" >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            ServiceTierId = 1,
+                            FeatureId = 1,
+                            IsEnabled = false
+                        },
+                        new
+                        {
+                            ServiceTierId = 1,
+                            FeatureId = 2,
+                            IsEnabled = true,
+                            Limit = 10L
+                        },
+                        new
+                        {
+                            ServiceTierId = 1,
+                            FeatureId = 3,
+                            IsEnabled = true,
+                            Limit = 10485760L
+                        },
+                        new
+                        {
+                            ServiceTierId = 1,
+                            FeatureId = 4,
+                            IsEnabled = true,
+                            Limit = 1L
+                        },
+                        new
+                        {
+                            ServiceTierId = 1,
+                            FeatureId = 5,
+                            IsEnabled = true,
+                            Limit = 10L
+                        },
+                        new
+                        {
+                            ServiceTierId = 2,
+                            FeatureId = 1,
+                            IsEnabled = true
+                        },
+                        new
+                        {
+                            ServiceTierId = 2,
+                            FeatureId = 2,
+                            IsEnabled = true,
+                            Limit = 50L
+                        },
+                        new
+                        {
+                            ServiceTierId = 2,
+                            FeatureId = 3,
+                            IsEnabled = true,
+                            Limit = 52428800L
+                        },
+                        new
+                        {
+                            ServiceTierId = 2,
+                            FeatureId = 4,
+                            IsEnabled = true
+                        },
+                        new
+                        {
+                            ServiceTierId = 2,
+                            FeatureId = 5,
+                            IsEnabled = true,
+                            Limit = 200L
+                        });
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.Enrollment", b =>
@@ -1763,16 +2079,16 @@ namespace CampusApi.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_study_sessions_conversations_conversation_id");
 
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "CreatedBy")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "CreatedByUser")
                         .WithMany()
-                        .HasForeignKey("CreatedById")
+                        .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_study_sessions_users_created_by_id");
+                        .HasConstraintName("fk_study_sessions_users_created_by_user_id");
 
                     b.Navigation("Conversation");
 
-                    b.Navigation("CreatedBy");
+                    b.Navigation("CreatedByUser");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Calendar.StudySessionParticipant", b =>
@@ -1819,23 +2135,23 @@ namespace CampusApi.Data.Migrations
 
             modelBuilder.Entity("CampusApi.Data.Entities.Connections.ConnectionRequest", b =>
                 {
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "Receiver")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "ReceiverUser")
                         .WithMany()
-                        .HasForeignKey("ReceiverId")
+                        .HasForeignKey("ReceiverUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_connection_requests_users_receiver_id");
+                        .HasConstraintName("fk_connection_requests_users_receiver_user_id");
 
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "Requester")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "RequesterUser")
                         .WithMany()
-                        .HasForeignKey("RequesterId")
+                        .HasForeignKey("RequesterUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_connection_requests_users_requester_id");
+                        .HasConstraintName("fk_connection_requests_users_requester_user_id");
 
-                    b.Navigation("Receiver");
+                    b.Navigation("ReceiverUser");
 
-                    b.Navigation("Requester");
+                    b.Navigation("RequesterUser");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Files.FileObject", b =>
@@ -1846,7 +2162,7 @@ namespace CampusApi.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_file_objects_file_buckets_bucket_id");
 
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "CreatedBy")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1855,16 +2171,16 @@ namespace CampusApi.Data.Migrations
 
                     b.Navigation("Bucket");
 
-                    b.Navigation("CreatedBy");
+                    b.Navigation("CreatedByUser");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Messaging.Conversation", b =>
                 {
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "CreatedBy")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "CreatedByUser")
                         .WithMany()
-                        .HasForeignKey("CreatedById")
+                        .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_conversations_users_created_by_id");
+                        .HasConstraintName("fk_conversations_users_created_by_user_id");
 
                     b.HasOne("CampusApi.Data.Entities.Files.FileObject", "PhotoFile")
                         .WithMany()
@@ -1872,7 +2188,7 @@ namespace CampusApi.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_conversations_file_objects_photo_file_id");
 
-                    b.Navigation("CreatedBy");
+                    b.Navigation("CreatedByUser");
 
                     b.Navigation("PhotoFile");
                 });
@@ -1918,12 +2234,12 @@ namespace CampusApi.Data.Migrations
                         .HasForeignKey("ReplyToMessageId")
                         .HasConstraintName("fk_messages_messages_reply_to_message_id");
 
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "Sender")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "SenderUser")
                         .WithMany()
-                        .HasForeignKey("SenderId")
+                        .HasForeignKey("SenderUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_messages_users_sender_id");
+                        .HasConstraintName("fk_messages_users_sender_user_id");
 
                     b.Navigation("AttachmentFile");
 
@@ -1931,7 +2247,7 @@ namespace CampusApi.Data.Migrations
 
                     b.Navigation("ReplyToMessage");
 
-                    b.Navigation("Sender");
+                    b.Navigation("SenderUser");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Messaging.MessageReaction", b =>
@@ -1966,12 +2282,12 @@ namespace CampusApi.Data.Migrations
 
             modelBuilder.Entity("CampusApi.Data.Entities.Moderation.AdminAction", b =>
                 {
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "Admin")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "AdminUser")
                         .WithMany()
-                        .HasForeignKey("AdminId")
+                        .HasForeignKey("AdminUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_admin_actions_users_admin_id");
+                        .HasConstraintName("fk_admin_actions_users_admin_user_id");
 
                     b.HasOne("CampusApi.Data.Entities.Moderation.UserReport", "Report")
                         .WithMany()
@@ -1986,7 +2302,7 @@ namespace CampusApi.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_admin_actions_users_target_user_id");
 
-                    b.Navigation("Admin");
+                    b.Navigation("AdminUser");
 
                     b.Navigation("Report");
 
@@ -2008,26 +2324,26 @@ namespace CampusApi.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_user_reports_users_reported_user_id");
 
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "Reporter")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "ReporterUser")
                         .WithMany()
-                        .HasForeignKey("ReporterId")
+                        .HasForeignKey("ReporterUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_user_reports_users_reporter_id");
+                        .HasConstraintName("fk_user_reports_users_reporter_user_id");
 
-                    b.HasOne("CampusApi.Data.Entities.Users.User", "ReviewedBy")
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "ReviewedByUser")
                         .WithMany()
-                        .HasForeignKey("ReviewedById")
+                        .HasForeignKey("ReviewedByUserId")
                         .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_user_reports_users_reviewed_by_id");
+                        .HasConstraintName("fk_user_reports_users_reviewed_by_user_id");
 
                     b.Navigation("Message");
 
                     b.Navigation("ReportedUser");
 
-                    b.Navigation("Reporter");
+                    b.Navigation("ReporterUser");
 
-                    b.Navigation("ReviewedBy");
+                    b.Navigation("ReviewedByUser");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Notifications.DeviceToken", b =>
@@ -2040,6 +2356,93 @@ namespace CampusApi.Data.Migrations
                         .HasConstraintName("fk_device_tokens_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.FeatureUsage", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.ServiceTiers.Feature", "Feature")
+                        .WithMany()
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_feature_usages_features_feature_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_feature_usages_users_user_id");
+
+                    b.Navigation("Feature");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.ServiceTierGrant", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "GrantedByUser")
+                        .WithMany()
+                        .HasForeignKey("GrantedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_service_tier_grants_users_granted_by_user_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "RevokedByUser")
+                        .WithMany()
+                        .HasForeignKey("RevokedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_service_tier_grants_users_revoked_by_user_id");
+
+                    b.HasOne("CampusApi.Data.Entities.ServiceTiers.ServiceTier", "ServiceTier")
+                        .WithMany()
+                        .HasForeignKey("ServiceTierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_tier_grants_service_tiers_service_tier_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_tier_grants_users_user_id");
+
+                    b.Navigation("GrantedByUser");
+
+                    b.Navigation("RevokedByUser");
+
+                    b.Navigation("ServiceTier");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.ServiceTierLimit", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.ServiceTiers.Feature", "Feature")
+                        .WithMany()
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_tier_limits_features_feature_id");
+
+                    b.HasOne("CampusApi.Data.Entities.ServiceTiers.ServiceTier", "ServiceTier")
+                        .WithMany("Limits")
+                        .HasForeignKey("ServiceTierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_tier_limits_service_tiers_service_tier_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_service_tier_limits_users_updated_by_user_id");
+
+                    b.Navigation("Feature");
+
+                    b.Navigation("ServiceTier");
+
+                    b.Navigation("UpdatedByUser");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.Enrollment", b =>
@@ -2182,6 +2585,11 @@ namespace CampusApi.Data.Migrations
             modelBuilder.Entity("CampusApi.Data.Entities.Messaging.Message", b =>
                 {
                     b.Navigation("Reactions");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.ServiceTier", b =>
+                {
+                    b.Navigation("Limits");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.FieldOfStudy", b =>

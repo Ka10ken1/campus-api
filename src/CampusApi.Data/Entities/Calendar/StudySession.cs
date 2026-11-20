@@ -10,8 +10,8 @@ public class StudySession
     public Guid ConversationId { get; set; }
     public Conversation? Conversation { get; set; }
 
-    public Guid CreatedById { get; set; }
-    public User? CreatedBy { get; set; }
+    public Guid CreatedByUserId { get; set; }
+    public User? CreatedByUser { get; set; }
 
     public required string Title { get; set; }
     public string? Location { get; set; }

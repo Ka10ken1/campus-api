@@ -19,10 +19,10 @@ public class GetConnectionRequestsHandler(
             .Where(x => x.Status == query.Status);
 
         var withOtherUser = query.Direction == ConnectionRequestDirection.Incoming
-            ? requests .Where(x => x.ReceiverId == userId)
-                .Select(x => new { Request = x, Other = x.Requester! })
-            : requests.Where(x => x.RequesterId == userId)
-                .Select(x => new { Request = x, Other = x.Receiver! });
+            ? requests .Where(x => x.ReceiverUserId == userId)
+                .Select(x => new { Request = x, Other = x.RequesterUser! })
+            : requests.Where(x => x.RequesterUserId == userId)
+                .Select(x => new { Request = x, Other = x.ReceiverUser! });
 
         return await withOtherUser
             .OrderByDescending(x => x.Request.CreatedAt)

@@ -7,11 +7,11 @@ public class ConnectionRequest
 {
     public Guid Id { get; set; }
 
-    public Guid RequesterId { get; set; }
-    public User? Requester { get; set; }
+    public Guid RequesterUserId { get; set; }
+    public User? RequesterUser { get; set; }
 
-    public Guid ReceiverId { get; set; }
-    public User? Receiver { get; set; }
+    public Guid ReceiverUserId { get; set; }
+    public User? ReceiverUser { get; set; }
 
     public ConnectionRequestStatus Status { get; set; }
 

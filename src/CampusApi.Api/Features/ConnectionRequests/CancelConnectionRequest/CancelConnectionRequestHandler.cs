@@ -23,7 +23,7 @@ public class CancelConnectionRequestHandler(
         var userId = currentUser.UserId;
 
         var request = await dbContext.ConnectionRequests
-            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.RequesterId == userId, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.RequesterUserId == userId, cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(request, nameof(ConnectionRequest), command.RequestId);
 
@@ -37,7 +37,7 @@ public class CancelConnectionRequestHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        await connectionNotifier.ConnectionChangedAsync(request.ReceiverId, new ConnectionChangedEvent { UserId = userId });
+        await connectionNotifier.ConnectionChangedAsync(request.ReceiverUserId, new ConnectionChangedEvent { UserId = userId });
 
         return Unit.Value;
     }

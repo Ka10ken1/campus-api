@@ -69,8 +69,8 @@ public class CreateStudySessionHandler(
         if (inviteeIds.Count > 0)
         {
             var connectedIds = await dbContext.ConnectionRequests
-                .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterId == userId || x.ReceiverId == userId))
-                .Select(x => x.RequesterId == userId ? x.ReceiverId : x.RequesterId)
+                .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
+                .Select(x => x.RequesterUserId == userId ? x.ReceiverUserId : x.RequesterUserId)
                 .ToListAsync(cancellationToken);
 
             if (inviteeIds.Any(x => !connectedIds.Contains(x)))
@@ -94,7 +94,7 @@ public class CreateStudySessionHandler(
         {
             Id = Guid.NewGuid(),
             ConversationId = command.ConversationId,
-            CreatedById = userId,
+            CreatedByUserId = userId,
             Title = data.Title,
             Location = data.Location,
             OnlineUrl = data.OnlineUrl,

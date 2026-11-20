@@ -169,8 +169,8 @@ public class ConversationTests(ApiFixture api)
             db.ConnectionRequests.Add(new ConnectionRequest
             {
                 Id = Guid.NewGuid(),
-                RequesterId = ana.Id,
-                ReceiverId = bea.Id,
+                RequesterUserId = ana.Id,
+                ReceiverUserId = bea.Id,
                 Status = CampusApi.Data.Enums.ConnectionRequestStatus.Accepted
             });
             await db.SaveChangesAsync();

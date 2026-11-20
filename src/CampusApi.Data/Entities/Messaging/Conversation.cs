@@ -20,8 +20,8 @@ public class Conversation
 
     public string? DirectKey { get; set; }
 
-    public Guid? CreatedById { get; set; }
-    public User? CreatedBy { get; set; }
+    public Guid? CreatedByUserId { get; set; }
+    public User? CreatedByUser { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastMessageAt { get; set; }

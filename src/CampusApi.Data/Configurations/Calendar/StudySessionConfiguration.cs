@@ -23,9 +23,9 @@ public class StudySessionConfiguration : IEntityTypeConfiguration<StudySession>
             .HasForeignKey(x => x.ConversationId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(x => x.CreatedBy)
+        builder.HasOne(x => x.CreatedByUser)
             .WithMany()
-            .HasForeignKey(x => x.CreatedById)
+            .HasForeignKey(x => x.CreatedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

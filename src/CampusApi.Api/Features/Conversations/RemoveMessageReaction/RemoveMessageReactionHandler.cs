@@ -40,7 +40,7 @@ public class RemoveMessageReactionHandler(
             {
                 Id = x.Id,
                 ConversationId = x.ConversationId,
-                SenderId = x.SenderId,
+                SenderId = x.SenderUserId,
                 Body = x.Body,
                 CreatedAt = x.CreatedAt,
                 EditedAt = x.EditedAt,
@@ -56,7 +56,7 @@ public class RemoveMessageReactionHandler(
                 ReplyTo = x.ReplyToMessage == null ? null : new MessageReplyResponse
                 {
                     Id = x.ReplyToMessage.Id,
-                    SenderId = x.ReplyToMessage.SenderId,
+                    SenderId = x.ReplyToMessage.SenderUserId,
                     Body = x.ReplyToMessage.Body.Length > MessageLimits.ReplyPreviewLength
                         ? x.ReplyToMessage.Body.Substring(0, MessageLimits.ReplyPreviewLength)
                         : x.ReplyToMessage.Body,

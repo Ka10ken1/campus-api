@@ -50,8 +50,8 @@ public class CreateGroupHandler(
         }
 
         var connectedIds = await dbContext.ConnectionRequests
-            .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterId == userId || x.ReceiverId == userId))
-            .Select(x => x.RequesterId == userId ? x.ReceiverId : x.RequesterId)
+            .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
+            .Select(x => x.RequesterUserId == userId ? x.ReceiverUserId : x.RequesterUserId)
             .ToListAsync(cancellationToken);
 
         if (memberIds.Any(x => !connectedIds.Contains(x)))
@@ -75,7 +75,7 @@ public class CreateGroupHandler(
             MediaStoreId = Guid.NewGuid(),
             Name = name,
             Description = description,
-            CreatedById = userId,
+            CreatedByUserId = userId,
             CreatedAt = now,
             Participants =
             [

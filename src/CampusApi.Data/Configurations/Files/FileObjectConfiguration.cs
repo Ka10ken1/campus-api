@@ -20,10 +20,9 @@ public class FileObjectConfiguration : IEntityTypeConfiguration<FileObject>
 
         builder.HasIndex(x => new { x.BucketId, x.StorageKey }).IsUnique();
         builder.HasIndex(x => x.MediaStoreId);
-        builder.HasIndex(x => x.CreatedByUserId);
         builder.HasIndex(x => new { x.Status, x.CreatedOn });
 
-        builder.HasOne(x => x.CreatedBy)
+        builder.HasOne(x => x.CreatedByUser)
             .WithMany()
             .HasForeignKey(x => x.CreatedByUserId)
             .OnDelete(DeleteBehavior.Restrict);

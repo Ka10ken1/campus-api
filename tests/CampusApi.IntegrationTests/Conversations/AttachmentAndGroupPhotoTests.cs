@@ -33,7 +33,7 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
         var member = await api.CreateUserAsync("Member");
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterId = owner.Id, ReceiverId = member.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = owner.Id, ReceiverUserId = member.Id, Status = ConnectionRequestStatus.Accepted });
             await db.SaveChangesAsync();
         });
         var group = await Json(await owner.Client.PostAsJsonAsync("/groups", new { name = "Algorithms", memberIds = new[] { member.Id } }));

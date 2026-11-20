@@ -8,8 +8,8 @@ public class UserReport
 {
     public Guid Id { get; set; }
 
-    public Guid ReporterId { get; set; }
-    public User? Reporter { get; set; }
+    public Guid ReporterUserId { get; set; }
+    public User? ReporterUser { get; set; }
 
     public Guid ReportedUserId { get; set; }
     public User? ReportedUser { get; set; }
@@ -26,8 +26,8 @@ public class UserReport
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
 
-    public Guid? ReviewedById { get; set; }
-    public User? ReviewedBy { get; set; }
+    public Guid? ReviewedByUserId { get; set; }
+    public User? ReviewedByUser { get; set; }
 
     public string? ReviewNote { get; set; }
 }

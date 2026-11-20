@@ -32,7 +32,7 @@ public class MessageSentPushConsumerTests
             Type = groupName is null ? ConversationType.Direct : ConversationType.Group,
             Name = groupName
         });
-        _dbContext.Messages.Add(new Message { Id = messageId, ConversationId = _conversationId, SenderId = _senderId, Body = body });
+        _dbContext.Messages.Add(new Message { Id = messageId, ConversationId = _conversationId, SenderUserId = _senderId, Body = body });
         _dbContext.SaveChanges();
 
         return new MessageSentMessage

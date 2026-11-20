@@ -24,8 +24,8 @@ public class MessagingPolicy(CampusDbContext dbContext) : IMessagingPolicy
 
         var connected = await dbContext.ConnectionRequests
             .AnyAsync(x => x.Status == ConnectionRequestStatus.Accepted
-                && ((x.RequesterId == senderId && x.ReceiverId == recipientId)
-                    || (x.RequesterId == recipientId && x.ReceiverId == senderId)), cancellationToken);
+                && ((x.RequesterUserId == senderId && x.ReceiverUserId == recipientId)
+                    || (x.RequesterUserId == recipientId && x.ReceiverUserId == senderId)), cancellationToken);
 
         if (connected)
         {
