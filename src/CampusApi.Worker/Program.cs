@@ -23,6 +23,7 @@ builder.Services.AddHealthChecks().AddDbContextCheck<CampusDbContext>("database"
 builder.Services.AddSingleton<HangfireMetrics>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CalendarReminderJob>();
+builder.Services.AddScoped<StudyPlanReminderJob>();
 builder.Services.AddScoped<ExpiredRefreshTokensCleanupJob>();
 builder.Services.AddScoped<UnverifiedUniversityEmailsCleanupJob>();
 builder.Services.AddScoped<AbandonedUploadsCleanupJob>();
@@ -67,6 +68,7 @@ app.Services.GetRequiredService<HangfireMetrics>();
 var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
 
 recurringJobs.AddOrUpdate<CalendarReminderJob>(CalendarReminderJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Minutely());
+recurringJobs.AddOrUpdate<StudyPlanReminderJob>(StudyPlanReminderJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Minutely());
 recurringJobs.AddOrUpdate<ExpiredRefreshTokensCleanupJob>(ExpiredRefreshTokensCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3));
 recurringJobs.AddOrUpdate<UnverifiedUniversityEmailsCleanupJob>(UnverifiedUniversityEmailsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3, 15));
 recurringJobs.AddOrUpdate<AbandonedUploadsCleanupJob>(AbandonedUploadsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Hourly(30));
