@@ -12,7 +12,7 @@ public class AdminAction
 
     public AdminActionType Type { get; set; }
 
-    public Guid TargetUserId { get; set; }
+    public Guid? TargetUserId { get; set; }
     public User? TargetUser { get; set; }
 
     public Guid? ReportId { get; set; }

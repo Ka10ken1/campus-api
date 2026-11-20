@@ -1,6 +1,8 @@
+using CampusApi.Api.Common.ServiceTiers;
 using CampusApi.Api.Features.Files.CompleteFileUpload;
 using CampusApi.Api.Features.Files.CreateFileUpload;
 using CampusApi.Api.Features.Files.Dtos;
+using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +17,7 @@ public class FilesController(
 ) : ControllerBase
 {
     [HttpPost]
+    [ServiceTierLimit(FeatureEnum.UploadMaxSize, nameof(CreateFileUploadRequest.SizeBytes))]
     public async Task<ActionResult<FileUploadResponse>> CreateFileUpload(CreateFileUploadRequest request, CancellationToken cancellationToken)
     {
         var command = new CreateFileUploadCommand(request.FileName, request.ContentType, request.SizeBytes);

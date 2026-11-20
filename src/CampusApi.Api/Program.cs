@@ -15,6 +15,7 @@ using Hangfire.PostgreSql;
 using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.ServiceTiers;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
@@ -58,6 +59,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IMessagingPolicy, MessagingPolicy>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IServiceTierLimits, ServiceTierLimits>();
 
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(Program).Assembly));
 

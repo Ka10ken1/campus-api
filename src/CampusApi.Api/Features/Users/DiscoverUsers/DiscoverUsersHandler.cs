@@ -83,6 +83,17 @@ public class DiscoverUsersHandler(
         var viewerTeachIds = viewer.TeachSkillIds;
         var viewerLearnIds = viewer.LearnSkillIds;
 
+        if (query.Scope == DiscoveryScope.Nearby && viewer.Enrollment is null)
+        {
+            return new PagedResponse<UserSummaryResponse>
+            {
+                Items = [],
+                Page = query.Page,
+                PageSize = query.PageSize,
+                HasMore = false
+            };
+        }
+
         var enrollments = dbContext.Enrollments
             .Where(x => x.EndedAt == null
                 && x.UserId != viewerId
@@ -91,6 +102,12 @@ public class DiscoverUsersHandler(
                     || (b.UserId == x.UserId && b.BlockedUserId == viewerId))
                 && (x.User.ProfileVisibility == ProfileVisibility.Everyone
                     || (x.User.ProfileVisibility == ProfileVisibility.SameUniversity && x.UniversityId == viewerUniversityId)));
+
+        if (query.Scope == DiscoveryScope.Nearby)
+        {
+            enrollments = enrollments.Where(x => x.UniversityId == viewerUniversityId
+                || x.University!.Location.Distance(viewerLocation) <= NearbyMeters);
+        }
 
         if (query.UniversityId is not null)
         {

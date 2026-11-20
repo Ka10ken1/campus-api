@@ -23,13 +23,13 @@ public static class ServiceTierSeedExtensions
         builder.HasData(
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Free, FeatureId = FeatureEnum.CrossUniversityDiscovery, IsEnabled = false },
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Free, FeatureId = FeatureEnum.DailyConnectionRequests, IsEnabled = true, Limit = 10 },
-            new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Free, FeatureId = FeatureEnum.ChatAttachmentMaxSize, IsEnabled = true, Limit = 10 * Megabyte },
+            new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Free, FeatureId = FeatureEnum.UploadMaxSize, IsEnabled = true, Limit = 10 * Megabyte },
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Free, FeatureId = FeatureEnum.ActiveStudyPlans, IsEnabled = true, Limit = 1 },
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Free, FeatureId = FeatureEnum.MonthlyAiHelperRequests, IsEnabled = true, Limit = 10 },
 
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Pro, FeatureId = FeatureEnum.CrossUniversityDiscovery, IsEnabled = true },
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Pro, FeatureId = FeatureEnum.DailyConnectionRequests, IsEnabled = true, Limit = 50 },
-            new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Pro, FeatureId = FeatureEnum.ChatAttachmentMaxSize, IsEnabled = true, Limit = 50 * Megabyte },
+            new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Pro, FeatureId = FeatureEnum.UploadMaxSize, IsEnabled = true, Limit = 50 * Megabyte },
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Pro, FeatureId = FeatureEnum.ActiveStudyPlans, IsEnabled = true, Limit = null },
             new ServiceTierLimit { ServiceTierId = ServiceTierEnum.Pro, FeatureId = FeatureEnum.MonthlyAiHelperRequests, IsEnabled = true, Limit = 200 });
 

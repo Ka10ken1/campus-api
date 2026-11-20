@@ -31,5 +31,10 @@ public class ChatNotifier(IHubContext<ChatHub, IChatClient> hubContext) : IChatN
         return hubContext.Clients.Users(ToUserIds(userIds)).StudySessionInvited(invitedEvent);
     }
 
+    public Task ServiceTierChangedAsync(Guid userId)
+    {
+        return hubContext.Clients.User(userId.ToString()).ServiceTierChanged();
+    }
+
     private static List<string> ToUserIds(IEnumerable<Guid> participantIds) => participantIds.Select(x => x.ToString()).ToList();
 }

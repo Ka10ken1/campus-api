@@ -27,9 +27,9 @@ public static class FeatureSeedExtensions
             },
             new Feature
             {
-                Id = FeatureEnum.ChatAttachmentMaxSize,
-                Name = "Chat attachment size",
-                Description = "Largest file you can send in a chat, in bytes.",
+                Id = FeatureEnum.UploadMaxSize,
+                Name = "Upload size",
+                Description = "Largest file you can upload, in bytes.",
                 Kind = FeatureKind.MaxSize,
                 Period = FeaturePeriod.None
             },
