@@ -51,6 +51,7 @@ public class CompleteFileUploadHandler(
         var head = await fileStorage.ReadHeadAsync(FileBucketKeys.Staging, file.StorageKey, FileSignatures.HeaderLength, cancellationToken);
 
         if (staged.SizeBytes < 1
+            || staged.SizeBytes != file.SizeBytes
             || staged.SizeBytes > maxSizeBytes
             || staged.ContentType != file.ContentType
             || head is null
