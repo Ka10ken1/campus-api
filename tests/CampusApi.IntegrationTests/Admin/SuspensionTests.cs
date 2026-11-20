@@ -42,6 +42,30 @@ public class SuspensionTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_suspended_users_unexpired_access_token_stops_working()
+    {
+        var admin = await api.CreateAdminAsync();
+        var user = await api.CreateUserAsync();
+        Assert.Equal(HttpStatusCode.OK, (await user.Client.GetAsync("/conversations")).StatusCode);
+
+        await Suspend(admin, user.Id);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await user.Client.GetAsync("/conversations")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_unsuspended_users_access_token_works_again()
+    {
+        var admin = await api.CreateAdminAsync();
+        var user = await api.CreateUserAsync();
+        await Suspend(admin, user.Id);
+
+        await admin.Client.PostAsync($"/admin/users/{user.Id}/unsuspend", null);
+
+        Assert.Equal(HttpStatusCode.OK, (await user.Client.GetAsync("/conversations")).StatusCode);
+    }
+
+    [Fact]
     public async Task All_of_the_users_sessions_are_revoked()
     {
         var admin = await api.CreateAdminAsync();

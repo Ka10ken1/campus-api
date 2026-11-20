@@ -13,7 +13,7 @@ public class FakeFileStorage : IFileStorage
 
     public bool Exists(string bucketKey, string objectKey) => _objects.ContainsKey((bucketKey, objectKey));
 
-    public string CreateUploadUrl(string bucketKey, string objectKey, string contentType) =>
+    public string CreateUploadUrl(string bucketKey, string objectKey, string contentType, long sizeBytes) =>
         $"https://upload.test/{bucketKey}/{objectKey}";
 
     public Task<StoredObjectInfo?> GetObjectInfoAsync(string bucketKey, string objectKey, CancellationToken cancellationToken) =>
