@@ -16,6 +16,8 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
+
 builder.AddObservability("campus-worker", HangfireMetrics.MeterName);
 builder.Services.AddHealthChecks().AddDbContextCheck<CampusDbContext>("database");
 builder.Services.AddSingleton<HangfireMetrics>();
@@ -26,8 +28,7 @@ builder.Services.AddScoped<UnverifiedUniversityEmailsCleanupJob>();
 builder.Services.AddScoped<AbandonedUploadsCleanupJob>();
 builder.Services.AddScoped<FeatureUsageCleanupJob>();
 
-var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
+var connectionString = DatabaseConnectionString.Get(builder.Configuration);
 
 if (string.IsNullOrWhiteSpace(builder.Configuration["RabbitMq:Host"]))
 {

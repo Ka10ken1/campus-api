@@ -11,16 +11,16 @@ public static class JwtKeyRules
 
     private static readonly string[] Placeholders = ["changeme", "change-me", "change_me", "password", "secret", "example", "placeholder", "default"];
 
-    public static void Validate(string? signingKey, bool isDevelopment)
+    public static void Validate(string? signingKey, bool isDevelopment, string setting = "Jwt:SigningKey")
     {
         if (string.IsNullOrWhiteSpace(signingKey))
         {
-            throw new InvalidOperationException("'Jwt:SigningKey' is not configured.");
+            throw new InvalidOperationException($"'{setting}' is not configured.");
         }
 
         if (Encoding.UTF8.GetByteCount(signingKey) < MinSigningKeyBytes)
         {
-            throw new InvalidOperationException($"'Jwt:SigningKey' must be at least {MinSigningKeyBytes} bytes long.");
+            throw new InvalidOperationException($"'{setting}' must be at least {MinSigningKeyBytes} bytes long.");
         }
 
         if (isDevelopment)
@@ -31,7 +31,7 @@ public static class JwtKeyRules
         if (signingKey.Distinct().Count() < MinDistinctCharacters
             || Placeholders.Any(x => signingKey.Contains(x, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException("'Jwt:SigningKey' looks like a placeholder. Use a random key, for example from 'openssl rand -base64 48'.");
+            throw new InvalidOperationException($"'{setting}' looks like a placeholder. Use a random key, for example from 'openssl rand -base64 48'.");
         }
     }
 }

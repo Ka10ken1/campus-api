@@ -1,6 +1,5 @@
 using System.Net;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using CampusApi.Api.Common.Exceptions;
@@ -35,13 +34,14 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
+
 builder.AddObservability("campus-api");
 builder.Services.AddHealthChecks().AddDbContextCheck<CampusDbContext>("database");
 
 // Add services to the container.
 
-var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
+var connectionString = DatabaseConnectionString.Get(builder.Configuration);
 
 builder.Services.AddDbContext<CampusDbContext>(options =>
     options
@@ -52,9 +52,10 @@ var jwtSection = builder.Configuration.GetSection("Jwt");
 var jwtOptions = jwtSection.Get<JwtOptions>()
     ?? throw new InvalidOperationException("Configuration section 'Jwt' is missing.");
 
-JwtKeyRules.Validate(jwtOptions.SigningKey, builder.Environment.IsDevelopment());
+var jwtSigningKeys = JwtSigningKeys.Create(jwtOptions, builder.Environment.IsDevelopment());
 
 builder.Services.Configure<JwtOptions>(jwtSection);
+builder.Services.AddSingleton(jwtSigningKeys);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
@@ -93,7 +94,7 @@ builder.Services
             ValidAudience = jwtOptions.Audience,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+            IssuerSigningKeys = jwtSigningKeys.ValidationKeys,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
 
