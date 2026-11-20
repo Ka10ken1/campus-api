@@ -1,23 +1,33 @@
 x-database-connection: &database-connection
-  ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+  ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER}
 
 x-rabbitmq: &rabbitmq
   RabbitMq__Host: rabbitmq
   RabbitMq__UserName: ${RABBITMQ_USER}
-  RabbitMq__Password: ${RABBITMQ_PASSWORD}
 
 x-file-storage: &file-storage
   FileStorage__Endpoint: ${FILE_STORAGE_ENDPOINT:?set FILE_STORAGE_ENDPOINT}
-  FileStorage__AccessKeyId: ${FILE_STORAGE_ACCESS_KEY_ID:?set FILE_STORAGE_ACCESS_KEY_ID}
-  FileStorage__SecretAccessKey: ${FILE_STORAGE_SECRET_ACCESS_KEY:?set FILE_STORAGE_SECRET_ACCESS_KEY}
   FileStorage__PublicUrlTemplate: ${FILE_STORAGE_PUBLIC_URL_TEMPLATE:?set FILE_STORAGE_PUBLIC_URL_TEMPLATE}
 
 x-api-environment: &api-environment
   <<: [*database-connection, *rabbitmq, *file-storage]
   ASPNETCORE_ENVIRONMENT: Production
-  Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
   Google__ClientIds__0: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID}
   ForwardedHeaders__KnownNetworks__0: ${PROXY_NETWORK:-172.16.0.0/12}
+
+x-api-secrets: &api-secrets
+  - source: postgres_password
+    target: Database__Password
+  - source: rabbitmq_password
+    target: RabbitMq__Password
+  - source: jwt_signing_key
+    target: Jwt__SigningKey
+  - source: jwt_previous_signing_key
+    target: Jwt__PreviousSigningKey
+  - source: file_storage_access_key_id
+    target: FileStorage__AccessKeyId
+  - source: file_storage_secret_access_key
+    target: FileStorage__SecretAccessKey
 
 services:
   postgres:
@@ -26,7 +36,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -39,8 +51,13 @@ services:
     image: rabbitmq:3-management
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+      RABBITMQ_USER: ${RABBITMQ_USER:?set RABBITMQ_USER}
+    entrypoint:
+      - sh
+      - -c
+      - printf 'default_user = %s\ndefault_pass = %s\n' "$$RABBITMQ_USER" "$$(cat /run/secrets/rabbitmq_password)" > /etc/rabbitmq/conf.d/90-credentials.conf && exec docker-entrypoint.sh rabbitmq-server
+    secrets:
+      - rabbitmq_password
     ports:
       - "127.0.0.1:15672:15672"
     volumes:
@@ -57,6 +74,7 @@ services:
       dockerfile: docker/migrate.Dockerfile
     restart: "no"
     environment: *api-environment
+    secrets: *api-secrets
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,6 +85,7 @@ services:
       dockerfile: docker/api.Dockerfile
     restart: unless-stopped
     environment: *api-environment
+    secrets: *api-secrets
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     healthcheck:
@@ -93,11 +112,20 @@ services:
       Email__Host: ${EMAIL_HOST:?set EMAIL_HOST}
       Email__Port: ${EMAIL_PORT:-587}
       Email__Username: ${EMAIL_USERNAME}
-      Email__Password: ${EMAIL_PASSWORD}
       Email__FromAddress: ${EMAIL_FROM_ADDRESS:?set EMAIL_FROM_ADDRESS}
       Email__FromName: ${EMAIL_FROM_NAME:-Campus}
       Firebase__CredentialsPath: /run/secrets/firebase_credentials
     secrets:
+      - source: postgres_password
+        target: Database__Password
+      - source: rabbitmq_password
+        target: RabbitMq__Password
+      - source: file_storage_access_key_id
+        target: FileStorage__AccessKeyId
+      - source: file_storage_secret_access_key
+        target: FileStorage__SecretAccessKey
+      - source: email_password
+        target: Email__Password
       - firebase_credentials
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200"]
@@ -112,6 +140,20 @@ services:
         condition: service_healthy
 
 secrets:
+  postgres_password:
+    file: ./secrets/postgres-password
+  rabbitmq_password:
+    file: ./secrets/rabbitmq-password
+  jwt_signing_key:
+    file: ./secrets/jwt-signing-key
+  jwt_previous_signing_key:
+    file: ./secrets/jwt-previous-signing-key
+  file_storage_access_key_id:
+    file: ./secrets/file-storage-access-key-id
+  file_storage_secret_access_key:
+    file: ./secrets/file-storage-secret-access-key
+  email_password:
+    file: ./secrets/email-password
   firebase_credentials:
     file: ./secrets/firebase-credentials.json
 

@@ -15,6 +15,7 @@ namespace CampusApi.Api.Features.Auth.Tokens;
 public class TokenService(
     CampusDbContext dbContext,
     IOptions<JwtOptions> options,
+    JwtSigningKeys signingKeys,
     TimeProvider timeProvider
 ) : ITokenService
 {
@@ -140,7 +141,7 @@ public class TokenService(
             IssuedAt = now.UtcDateTime,
             NotBefore = now.UtcDateTime,
             Expires = expiresAt.UtcDateTime,
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)), SecurityAlgorithms.HmacSha256)
+            SigningCredentials = new SigningCredentials(signingKeys.Current, SecurityAlgorithms.HmacSha256)
         };
 
         var accessToken = new JsonWebTokenHandler().CreateToken(descriptor);
