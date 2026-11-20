@@ -1265,6 +1265,416 @@ namespace CampusApi.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly?>("ExamDate")
+                        .HasColumnType("date")
+                        .HasColumnName("exam_date");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("MediaStoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("media_store_id");
+
+                    b.Property<int>("MinutesPerDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes_per_day");
+
+                    b.Property<DateTimeOffset?>("NextReminderAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_reminder_at");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<TimeOnly?>("ReminderTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("reminder_time");
+
+                    b.Property<int>("StudyWeekdays")
+                        .HasColumnType("integer")
+                        .HasColumnName("study_weekdays");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("time_zone_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_plans");
+
+                    b.HasIndex("MediaStoreId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_study_plans_media_store_id");
+
+                    b.HasIndex("NextReminderAt")
+                        .HasDatabaseName("ix_study_plans_next_reminder_at")
+                        .HasFilter("next_reminder_at IS NOT NULL");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_study_plans_owner_user_id")
+                        .HasFilter("completed_at IS NULL AND archived_at IS NULL");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt")
+                        .HasDatabaseName("ix_study_plans_owner_user_id_created_at");
+
+                    b.ToTable("study_plans", "study_plans", t =>
+                        {
+                            t.HasCheckConstraint("ck_study_plans_exam_has_date", "kind <> 1 OR exam_date IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_study_plans_minutes_per_day", "minutes_per_day BETWEEN 5 AND 1440");
+
+                            t.HasCheckConstraint("ck_study_plans_study_weekdays", "study_weekdays BETWEEN 1 AND 127");
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes");
+
+                    b.Property<DateOnly>("StudiedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("studied_on");
+
+                    b.Property<Guid>("StudyPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_plan_entries");
+
+                    b.HasIndex("StudyPlanId", "StudiedOn")
+                        .HasDatabaseName("ix_study_plan_entries_study_plan_id_studied_on");
+
+                    b.ToTable("study_plan_entries", "study_plans", t =>
+                        {
+                            t.HasCheckConstraint("ck_study_plan_entries_minutes", "minutes BETWEEN 1 AND 1440");
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanEntryTopic", b =>
+                {
+                    b.Property<Guid>("StudyPlanEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_entry_id");
+
+                    b.Property<Guid>("StudyPlanTopicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_topic_id");
+
+                    b.HasKey("StudyPlanEntryId", "StudyPlanTopicId")
+                        .HasName("pk_study_plan_entry_topics");
+
+                    b.HasIndex("StudyPlanTopicId")
+                        .HasDatabaseName("ix_study_plan_entry_topics_study_plan_topic_id");
+
+                    b.ToTable("study_plan_entry_topics", "study_plans");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Explanation")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("explanation");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_index");
+
+                    b.Property<Guid>("StudyPlanTopicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_topic_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_plan_questions");
+
+                    b.HasIndex("StudyPlanTopicId", "OrderIndex")
+                        .HasDatabaseName("ix_study_plan_questions_study_plan_topic_id_order_index");
+
+                    b.ToTable("study_plan_questions", "study_plans");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_correct");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_index");
+
+                    b.Property<Guid>("StudyPlanQuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_question_id");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_plan_question_answers");
+
+                    b.HasIndex("FileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_study_plan_question_answers_file_id")
+                        .HasFilter("file_id IS NOT NULL");
+
+                    b.HasIndex("StudyPlanQuestionId", "OrderIndex")
+                        .HasDatabaseName("ix_study_plan_question_answers_study_plan_question_id_order_in");
+
+                    b.ToTable("study_plan_question_answers", "study_plans", t =>
+                        {
+                            t.HasCheckConstraint("ck_study_plan_question_answers_one_value", "num_nonnulls(text, file_id, url) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AttemptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attempted_at");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_correct");
+
+                    b.Property<Guid?>("ResponseFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("response_file_id");
+
+                    b.Property<string>("ResponseText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("response_text");
+
+                    b.Property<string>("ResponseUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("response_url");
+
+                    b.Property<Guid>("StudyPlanQuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_question_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_plan_question_attempts");
+
+                    b.HasIndex("ResponseFileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_study_plan_question_attempts_response_file_id")
+                        .HasFilter("response_file_id IS NOT NULL");
+
+                    b.HasIndex("StudyPlanQuestionId", "AttemptedAt")
+                        .HasDatabaseName("ix_study_plan_question_attempts_study_plan_question_id_attempt");
+
+                    b.ToTable("study_plan_question_attempts", "study_plans", t =>
+                        {
+                            t.HasCheckConstraint("ck_study_plan_question_attempts_one_response", "num_nonnulls(response_text, response_file_id, response_url) <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAttemptAnswer", b =>
+                {
+                    b.Property<Guid>("StudyPlanQuestionAttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_question_attempt_id");
+
+                    b.Property<Guid>("StudyPlanQuestionAnswerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_question_answer_id");
+
+                    b.HasKey("StudyPlanQuestionAttemptId", "StudyPlanQuestionAnswerId")
+                        .HasName("pk_study_plan_question_attempt_answers");
+
+                    b.HasIndex("StudyPlanQuestionAnswerId")
+                        .HasDatabaseName("ix_study_plan_question_attempt_answers_study_plan_question_ans");
+
+                    b.ToTable("study_plan_question_attempt_answers", "study_plans");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanTopic", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Confidence")
+                        .HasColumnType("integer")
+                        .HasColumnName("confidence");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("EstimatedMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("estimated_minutes");
+
+                    b.Property<DateOnly?>("LastStudiedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("last_studied_on");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_index");
+
+                    b.Property<Guid>("StudyPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_plan_topics");
+
+                    b.HasIndex("StudyPlanId", "OrderIndex")
+                        .HasDatabaseName("ix_study_plan_topics_study_plan_id_order_index");
+
+                    b.ToTable("study_plan_topics", "study_plans", t =>
+                        {
+                            t.HasCheckConstraint("ck_study_plan_topics_estimated_minutes", "estimated_minutes IS NULL OR estimated_minutes > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanTopicAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<Guid>("StudyPlanTopicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_plan_topic_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_study_plan_topic_attachments");
+
+                    b.HasIndex("FileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_study_plan_topic_attachments_file_id");
+
+                    b.HasIndex("StudyPlanTopicId", "CreatedAt")
+                        .HasDatabaseName("ix_study_plan_topic_attachments_study_plan_topic_id_created_at");
+
+                    b.ToTable("study_plan_topic_attachments", "study_plans");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.Enrollment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2444,6 +2854,157 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlan", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "OwnerUser")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plans_users_owner_user_id");
+
+                    b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanEntry", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlan", "StudyPlan")
+                        .WithMany("Entries")
+                        .HasForeignKey("StudyPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_entries_study_plans_study_plan_id");
+
+                    b.Navigation("StudyPlan");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanEntryTopic", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanEntry", "StudyPlanEntry")
+                        .WithMany("Topics")
+                        .HasForeignKey("StudyPlanEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_entry_topics_study_plan_entries_study_plan_entry");
+
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanTopic", "StudyPlanTopic")
+                        .WithMany("EntryTopics")
+                        .HasForeignKey("StudyPlanTopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_entry_topics_study_plan_topics_study_plan_topic_");
+
+                    b.Navigation("StudyPlanEntry");
+
+                    b.Navigation("StudyPlanTopic");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestion", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanTopic", "StudyPlanTopic")
+                        .WithMany("Questions")
+                        .HasForeignKey("StudyPlanTopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_questions_study_plan_topics_study_plan_topic_id");
+
+                    b.Navigation("StudyPlanTopic");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAnswer", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Files.FileObject", "File")
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_study_plan_question_answers_file_objects_file_id");
+
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestion", "StudyPlanQuestion")
+                        .WithMany("Answers")
+                        .HasForeignKey("StudyPlanQuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_question_answers_study_plan_questions_study_plan");
+
+                    b.Navigation("File");
+
+                    b.Navigation("StudyPlanQuestion");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAttempt", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Files.FileObject", "ResponseFile")
+                        .WithMany()
+                        .HasForeignKey("ResponseFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_study_plan_question_attempts_file_objects_response_file_id");
+
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestion", "StudyPlanQuestion")
+                        .WithMany("Attempts")
+                        .HasForeignKey("StudyPlanQuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_question_attempts_study_plan_questions_study_pla");
+
+                    b.Navigation("ResponseFile");
+
+                    b.Navigation("StudyPlanQuestion");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAttemptAnswer", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAnswer", "StudyPlanQuestionAnswer")
+                        .WithMany()
+                        .HasForeignKey("StudyPlanQuestionAnswerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_question_attempt_answers_study_plan_question_ans");
+
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAttempt", "StudyPlanQuestionAttempt")
+                        .WithMany("SelectedAnswers")
+                        .HasForeignKey("StudyPlanQuestionAttemptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_question_attempt_answers_study_plan_question_att");
+
+                    b.Navigation("StudyPlanQuestionAnswer");
+
+                    b.Navigation("StudyPlanQuestionAttempt");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanTopic", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlan", "StudyPlan")
+                        .WithMany("Topics")
+                        .HasForeignKey("StudyPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_topics_study_plans_study_plan_id");
+
+                    b.Navigation("StudyPlan");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanTopicAttachment", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Files.FileObject", "File")
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_topic_attachments_file_objects_file_id");
+
+                    b.HasOne("CampusApi.Data.Entities.StudyPlans.StudyPlanTopic", "StudyPlanTopic")
+                        .WithMany("Attachments")
+                        .HasForeignKey("StudyPlanTopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_study_plan_topic_attachments_study_plan_topics_study_plan_t");
+
+                    b.Navigation("File");
+
+                    b.Navigation("StudyPlanTopic");
+                });
+
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.Enrollment", b =>
                 {
                     b.HasOne("CampusApi.Data.Entities.Universities.FieldOfStudy", "FieldOfStudy")
@@ -2589,6 +3150,39 @@ namespace CampusApi.Data.Migrations
             modelBuilder.Entity("CampusApi.Data.Entities.ServiceTiers.ServiceTier", b =>
                 {
                     b.Navigation("Limits");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlan", b =>
+                {
+                    b.Navigation("Entries");
+
+                    b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanEntry", b =>
+                {
+                    b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestion", b =>
+                {
+                    b.Navigation("Answers");
+
+                    b.Navigation("Attempts");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanQuestionAttempt", b =>
+                {
+                    b.Navigation("SelectedAnswers");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.StudyPlans.StudyPlanTopic", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("EntryTopics");
+
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Universities.FieldOfStudy", b =>

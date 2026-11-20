@@ -6,6 +6,7 @@ using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Notifications;
 using CampusApi.Data.Entities.ServiceTiers;
+using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
 using MassTransit;
@@ -45,6 +46,15 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<ServiceTierLimit> ServiceTierLimits { get; set; }
     public DbSet<ServiceTierGrant> ServiceTierGrants { get; set; }
     public DbSet<FeatureUsage> FeatureUsages { get; set; }
+    public DbSet<StudyPlan> StudyPlans { get; set; }
+    public DbSet<StudyPlanTopic> StudyPlanTopics { get; set; }
+    public DbSet<StudyPlanTopicAttachment> StudyPlanTopicAttachments { get; set; }
+    public DbSet<StudyPlanEntry> StudyPlanEntries { get; set; }
+    public DbSet<StudyPlanEntryTopic> StudyPlanEntryTopics { get; set; }
+    public DbSet<StudyPlanQuestion> StudyPlanQuestions { get; set; }
+    public DbSet<StudyPlanQuestionAnswer> StudyPlanQuestionAnswers { get; set; }
+    public DbSet<StudyPlanQuestionAttempt> StudyPlanQuestionAttempts { get; set; }
+    public DbSet<StudyPlanQuestionAttemptAnswer> StudyPlanQuestionAttemptAnswers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
