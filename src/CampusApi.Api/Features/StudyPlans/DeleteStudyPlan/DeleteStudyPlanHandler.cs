@@ -1,0 +1,40 @@
+using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Security;
+using CampusApi.Data;
+using CampusApi.Data.Entities.StudyPlans;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusApi.Api.Features.StudyPlans.DeleteStudyPlan;
+
+public class DeleteStudyPlanHandler(
+    CampusDbContext dbContext,
+    ICurrentUser currentUser,
+    IStudyPlanFiles studyPlanFiles
+) : ICommandHandler<DeleteStudyPlanCommand, Unit>
+{
+    public async Task<Unit> Handle(DeleteStudyPlanCommand command, CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId;
+
+        var plan = await dbContext.StudyPlans
+            .SingleOrDefaultAsync(x => x.Id == command.PlanId && x.OwnerUserId == userId, cancellationToken);
+
+        EntityNotFoundException.ThrowIfNull(plan, nameof(StudyPlan), command.PlanId);
+
+        await using (var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken))
+        {
+            dbContext.StudyPlans.Remove(plan);
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await studyPlanFiles.MarkMediaStoreDeletedAsync(plan.MediaStoreId, cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await studyPlanFiles.DeleteMediaStoreObjectsAsync(plan.MediaStoreId, cancellationToken);
+
+        return Unit.Value;
+    }
+}

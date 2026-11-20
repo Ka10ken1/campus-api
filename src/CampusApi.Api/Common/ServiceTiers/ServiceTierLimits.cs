@@ -3,6 +3,7 @@ using CampusApi.Api.Common.Indexes;
 using CampusApi.Data;
 using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Enums;
+using CampusApi.Data.ServiceTiers;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Common.ServiceTiers;
@@ -25,14 +26,7 @@ public class ServiceTierLimits(
             return cached;
         }
 
-        var now = timeProvider.GetUtcNow();
-
-        var tier = await dbContext.ServiceTierGrants
-            .Where(x => x.UserId == userId
-                && x.RevokedAt == null
-                && x.StartsAt <= now
-                && (x.EndsAt == null || x.EndsAt > now))
-            .MaxAsync(x => (ServiceTierEnum?)x.ServiceTierId, cancellationToken) ?? ServiceTierEnum.Free;
+        var tier = await EffectiveServiceTier.GetAsync(dbContext, userId, timeProvider.GetUtcNow(), cancellationToken);
 
         _tiers[userId] = tier;
 

@@ -1,0 +1,169 @@
+using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.StudyPlans.Dtos;
+using CampusApi.Data;
+using CampusApi.Data.Entities.Files;
+using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Data.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusApi.Api.Features.StudyPlans.CreateStudyPlanQuestionAttempt;
+
+public class CreateStudyPlanQuestionAttemptHandler(
+    CampusDbContext dbContext,
+    TimeProvider timeProvider,
+    ICurrentUser currentUser,
+    IStudyPlanFiles studyPlanFiles
+) : ICommandHandler<CreateStudyPlanQuestionAttemptCommand, StudyPlanQuestionAttemptResponse>
+{
+    public async Task<StudyPlanQuestionAttemptResponse> Handle(CreateStudyPlanQuestionAttemptCommand command, CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId;
+
+        var question = await dbContext.StudyPlanQuestions
+            .Include(x => x.Answers)
+            .Include(x => x.StudyPlanTopic!.StudyPlan)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(x => x.Id == command.QuestionId
+                && x.StudyPlanTopicId == command.TopicId
+                && x.StudyPlanTopic!.StudyPlanId == command.PlanId
+                && x.StudyPlanTopic.StudyPlan!.OwnerUserId == userId, cancellationToken);
+
+        EntityNotFoundException.ThrowIfNull(question, nameof(StudyPlanQuestion), command.QuestionId);
+
+        var plan = question.StudyPlanTopic!.StudyPlan!;
+
+        StudyPlanRules.EnsureEditable(plan);
+
+        var selectedIds = command.AnswerIds ?? [];
+        var choice = StudyPlanQuestionRules.IsChoice(question.Type);
+
+        if (!choice && selectedIds.Count > 0)
+        {
+            throw new BadRequestException("This question isn't answered by picking answers.");
+        }
+
+        if (question.Type != StudyPlanQuestionType.Text && !string.IsNullOrWhiteSpace(command.ResponseText))
+        {
+            throw new BadRequestException("This question isn't answered with text.");
+        }
+
+        if (question.Type != StudyPlanQuestionType.File && command.ResponseFileId is not null)
+        {
+            throw new BadRequestException("This question isn't answered with a file.");
+        }
+
+        if (question.Type != StudyPlanQuestionType.Link && !string.IsNullOrWhiteSpace(command.ResponseUrl))
+        {
+            throw new BadRequestException("This question isn't answered with a link.");
+        }
+
+        string? responseText = null;
+        string? responseUrl = null;
+        FileObject? responseFile = null;
+        bool isCorrect;
+
+        switch (question.Type)
+        {
+            case StudyPlanQuestionType.SingleChoice or StudyPlanQuestionType.MultipleChoice:
+            {
+                var answerIds = question.Answers.Select(x => x.Id).ToHashSet();
+
+                if (selectedIds.Count == 0 || selectedIds.Distinct().Count() != selectedIds.Count || !selectedIds.All(answerIds.Contains))
+                {
+                    throw new BadRequestException("Pick answers from this question.");
+                }
+
+                if (question.Type == StudyPlanQuestionType.SingleChoice && selectedIds.Count != 1)
+                {
+                    throw new BadRequestException("Pick exactly one answer.");
+                }
+
+                var correctIds = question.Answers.Where(x => x.IsCorrect).Select(x => x.Id).ToHashSet();
+
+                isCorrect = correctIds.SetEquals(selectedIds);
+
+                break;
+            }
+
+            case StudyPlanQuestionType.Text:
+            {
+                responseText = StudyPlanRules.RequiredText(command.ResponseText, "Your answer", StudyPlanLimits.AnswerTextMaxLength);
+
+                var text = responseText;
+                var matches = question.Answers.Any(x => string.Equals(x.Text, text, StringComparison.OrdinalIgnoreCase));
+
+                isCorrect = matches || (command.IsCorrect ?? throw new BadRequestException("Mark whether you got it right."));
+
+                break;
+            }
+
+            case StudyPlanQuestionType.File:
+            {
+                var fileId = command.ResponseFileId ?? throw new BadRequestException("Upload your answer.");
+
+                isCorrect = command.IsCorrect ?? throw new BadRequestException("Mark whether you got it right.");
+                responseFile = await studyPlanFiles.PlaceAsync(fileId, userId, plan.MediaStoreId, cancellationToken);
+
+                break;
+            }
+
+            default:
+            {
+                responseUrl = StudyPlanRules.OptionalUrl(command.ResponseUrl, "Your answer") ?? throw new BadRequestException("Add a link as your answer.");
+                isCorrect = command.IsCorrect ?? throw new BadRequestException("Mark whether you got it right.");
+
+                break;
+            }
+        }
+
+        var now = timeProvider.GetUtcNow();
+
+        var attempt = new StudyPlanQuestionAttempt
+        {
+            Id = Guid.CreateVersion7(now),
+            StudyPlanQuestionId = question.Id,
+            ResponseText = responseText,
+            ResponseFileId = responseFile?.Id,
+            ResponseUrl = responseUrl,
+            IsCorrect = isCorrect,
+            AttemptedAt = now
+        };
+
+        foreach (var answerId in selectedIds)
+        {
+            attempt.SelectedAnswers.Add(new StudyPlanQuestionAttemptAnswer
+            {
+                StudyPlanQuestionAttemptId = attempt.Id,
+                StudyPlanQuestionAnswerId = answerId
+            });
+        }
+
+        dbContext.StudyPlanQuestionAttempts.Add(attempt);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return new StudyPlanQuestionAttemptResponse
+        {
+            Id = attempt.Id,
+            QuestionId = question.Id,
+            IsCorrect = attempt.IsCorrect,
+            ResponseText = attempt.ResponseText,
+            ResponseFile = responseFile is null
+                ? null
+                : new StudyPlanFileResponse
+                {
+                    Id = responseFile.Id,
+                    ContentType = responseFile.ContentType,
+                    FileName = responseFile.OriginalFileName,
+                    SizeBytes = responseFile.SizeBytes,
+                    StorageKey = responseFile.StorageKey,
+                    Url = studyPlanFiles.CreateDownloadUrl(responseFile.StorageKey, responseFile.OriginalFileName)
+                },
+            ResponseUrl = attempt.ResponseUrl,
+            SelectedAnswerIds = selectedIds,
+            AttemptedAt = attempt.AttemptedAt
+        };
+    }
+}
