@@ -32,7 +32,7 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         _client = new AmazonS3Client(new BasicAWSCredentials(_options.AccessKeyId, _options.SecretAccessKey), config);
     }
 
-    public string CreateUploadUrl(string bucketKey, string objectKey, string contentType)
+    public string CreateUploadUrl(string bucketKey, string objectKey, string contentType, long sizeBytes)
     {
         var request = new GetPreSignedUrlRequest
         {
@@ -42,6 +42,8 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
             ContentType = contentType,
             Expires = DateTime.UtcNow.AddMinutes(_options.UploadUrlLifetimeMinutes)
         };
+
+        request.Headers.ContentLength = sizeBytes;
 
         return _client.GetPreSignedURL(request);
     }

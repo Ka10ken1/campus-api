@@ -2,7 +2,7 @@ namespace CampusApi.Storage;
 
 public interface IFileStorage
 {
-    string CreateUploadUrl(string bucketKey, string objectKey, string contentType);
+    string CreateUploadUrl(string bucketKey, string objectKey, string contentType, long sizeBytes);
 
     Task<StoredObjectInfo?> GetObjectInfoAsync(string bucketKey, string objectKey, CancellationToken cancellationToken);
 

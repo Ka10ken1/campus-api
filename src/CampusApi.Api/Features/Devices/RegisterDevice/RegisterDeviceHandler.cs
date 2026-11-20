@@ -64,6 +64,10 @@ public partial class RegisterDeviceHandler(
 
             dbContext.DeviceTokens.Add(device);
         }
+        else if (device.UserId != userId && device.Token != token)
+        {
+            throw new ConflictException("This device is registered to another account.");
+        }
 
         device.UserId = userId;
         device.Token = token;

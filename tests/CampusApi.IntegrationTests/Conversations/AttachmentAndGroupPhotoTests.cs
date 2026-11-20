@@ -90,6 +90,21 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_file_larger_than_the_declared_size_is_rejected_on_completion()
+    {
+        var ana = await api.CreateUserAsync();
+        var slot = await Json(await ana.Client.PostAsJsonAsync("/files", new { fileName = "a.jpg", contentType = "image/jpeg", sizeBytes = 10 }));
+        var fileId = slot.GetProperty("fileId").GetGuid();
+        var (_, key, _) = await FileAsync(fileId);
+        api.Storage.Put(FileBucketKeys.Staging, key, [..ApiFixture.JpegBytes, ..new byte[1000]], "image/jpeg");
+
+        var complete = await ana.Client.PostAsync($"/files/{fileId}/complete", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, complete.StatusCode);
+        Assert.False(api.Storage.Exists(FileBucketKeys.Staging, key));
+    }
+
+    [Fact]
     public async Task Sending_a_photo_moves_it_into_the_chat_and_returns_a_link()
     {
         var (ana, bea, conversationId) = await ChatAsync();

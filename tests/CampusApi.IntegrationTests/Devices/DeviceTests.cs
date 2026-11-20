@@ -80,6 +80,23 @@ public class DeviceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Knowing_someone_elses_installation_id_is_not_enough_to_take_it_over()
+    {
+        var owner = await api.CreateUserAsync();
+        var attacker = await api.CreateUserAsync();
+        var ownerToken = NewToken();
+        var attackerToken = NewToken();
+        var installationId = NewInstallationId();
+        await Register(owner, ownerToken, installationId);
+
+        var response = await Register(attacker, attackerToken, installationId);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(owner.Id, Assert.Single(await DevicesWithToken(ownerToken)).UserId);
+        Assert.Empty(await DevicesWithToken(attackerToken));
+    }
+
+    [Fact]
     public async Task Knowing_someone_elses_token_is_not_enough_to_take_it_over()
     {
         var owner = await api.CreateUserAsync();

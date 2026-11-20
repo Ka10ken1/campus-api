@@ -84,7 +84,7 @@ public class CreateFileUploadHandler(
         return new FileUploadResponse
         {
             FileId = fileId,
-            UploadUrl = fileStorage.CreateUploadUrl(FileBucketKeys.Staging, $"{mediaStoreId}/{fileId}.{extension}", contentType),
+            UploadUrl = fileStorage.CreateUploadUrl(FileBucketKeys.Staging, $"{mediaStoreId}/{fileId}.{extension}", contentType, command.SizeBytes),
             ContentType = contentType,
             ExpiresAt = now.AddMinutes(options.Value.UploadUrlLifetimeMinutes)
         };
