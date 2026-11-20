@@ -7,5 +7,6 @@ public enum ErrorCode
     BadRequest,
     Conflict,
     Forbidden,
-    TooManyRequests
+    TooManyRequests,
+    ServiceTierLimitReached
 }

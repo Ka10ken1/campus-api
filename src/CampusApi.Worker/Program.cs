@@ -24,6 +24,7 @@ builder.Services.AddScoped<CalendarReminderJob>();
 builder.Services.AddScoped<ExpiredRefreshTokensCleanupJob>();
 builder.Services.AddScoped<UnverifiedUniversityEmailsCleanupJob>();
 builder.Services.AddScoped<AbandonedUploadsCleanupJob>();
+builder.Services.AddScoped<FeatureUsageCleanupJob>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
@@ -68,6 +69,7 @@ recurringJobs.AddOrUpdate<CalendarReminderJob>(CalendarReminderJob.JobId, x => x
 recurringJobs.AddOrUpdate<ExpiredRefreshTokensCleanupJob>(ExpiredRefreshTokensCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3));
 recurringJobs.AddOrUpdate<UnverifiedUniversityEmailsCleanupJob>(UnverifiedUniversityEmailsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3, 15));
 recurringJobs.AddOrUpdate<AbandonedUploadsCleanupJob>(AbandonedUploadsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Hourly(30));
+recurringJobs.AddOrUpdate<FeatureUsageCleanupJob>(FeatureUsageCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3, 30));
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");

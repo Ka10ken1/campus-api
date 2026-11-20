@@ -30,7 +30,7 @@ public class ReminderTests(ApiFixture api)
     {
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterId = host.Id, ReceiverId = friend.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = host.Id, ReceiverUserId = friend.Id, Status = ConnectionRequestStatus.Accepted });
             await db.SaveChangesAsync();
         });
 

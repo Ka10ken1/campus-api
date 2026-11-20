@@ -6,6 +6,7 @@ using CampusApi.Data.Enums;
 namespace CampusApi.Api.Features.Users.DiscoverUsers;
 
 public record DiscoverUsersQuery(
+    DiscoveryScope Scope,
     Guid? UniversityId,
     Guid? FieldOfStudyId,
     DegreeLevel? DegreeLevel,

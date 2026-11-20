@@ -68,7 +68,7 @@ public class SuspendUserHandler(
         dbContext.AdminActions.Add(new AdminAction
         {
             Id = Guid.CreateVersion7(now),
-            AdminId = adminId,
+            AdminUserId = adminId,
             Type = AdminActionType.SuspendUser,
             TargetUserId = command.UserId,
             Note = string.IsNullOrEmpty(note) ? null : note,

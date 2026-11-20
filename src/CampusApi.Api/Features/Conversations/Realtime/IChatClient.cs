@@ -15,4 +15,5 @@ public interface IChatClient
     Task ConnectionRequestAccepted(ConnectionRequestEvent requestEvent);
     Task ConnectionChanged(ConnectionChangedEvent changedEvent);
     Task StudySessionInvited(StudySessionInvitedEvent invitedEvent);
+    Task ServiceTierChanged();
 }

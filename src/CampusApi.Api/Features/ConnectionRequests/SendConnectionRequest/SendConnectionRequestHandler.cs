@@ -53,12 +53,12 @@ public class SendConnectionRequestHandler(
         }
 
         var existing = await dbContext.ConnectionRequests
-            .Where(x => (x.RequesterId == userId && x.ReceiverId == receiverId)
-                        || (x.RequesterId == receiverId && x.ReceiverId == userId))
+            .Where(x => (x.RequesterUserId == userId && x.ReceiverUserId == receiverId)
+                        || (x.RequesterUserId == receiverId && x.ReceiverUserId == userId))
             .ToListAsync(cancellationToken);
 
-        var incoming = existing.FirstOrDefault(x => x.RequesterId == receiverId);
-        var outgoing = existing.FirstOrDefault(x => x.RequesterId == userId);
+        var incoming = existing.FirstOrDefault(x => x.RequesterUserId == receiverId);
+        var outgoing = existing.FirstOrDefault(x => x.RequesterUserId == userId);
 
         if (incoming?.Status == ConnectionRequestStatus.Accepted || outgoing?.Status == ConnectionRequestStatus.Accepted)
         {
@@ -97,8 +97,8 @@ public class SendConnectionRequestHandler(
         var request = new ConnectionRequest
         {
             Id = Guid.NewGuid(),
-            RequesterId = userId,
-            ReceiverId = receiverId,
+            RequesterUserId = userId,
+            ReceiverUserId = receiverId,
             Status = ConnectionRequestStatus.Pending,
             CreatedAt = now
         };

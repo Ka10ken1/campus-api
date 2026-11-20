@@ -15,7 +15,7 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
         builder.Property(x => x.Body).HasMaxLength(2000).IsRequired();
 
         builder.HasIndex(x => new { x.ConversationId, x.CreatedAt });
-        builder.HasIndex(x => x.SenderId);
+        builder.HasIndex(x => x.SenderUserId);
         builder.HasIndex(x => x.ReplyToMessageId);
         builder.HasIndex(x => x.AttachmentFileId).IsUnique().HasFilter("attachment_file_id IS NOT NULL");
 
@@ -24,9 +24,9 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
             .HasForeignKey(x => x.ConversationId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(x => x.Sender)
+        builder.HasOne(x => x.SenderUser)
             .WithMany()
-            .HasForeignKey(x => x.SenderId)
+            .HasForeignKey(x => x.SenderUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.AttachmentFile)

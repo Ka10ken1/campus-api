@@ -17,17 +17,26 @@ public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService
 
         httpContext.Response.StatusCode = statusCode;
 
+        var problemDetails = new ProblemDetails
+        {
+            Status = statusCode,
+            Title = ReasonPhrases.GetReasonPhrase(statusCode),
+            Detail = campusException.Message,
+            Extensions = { ["errorCode"] = campusException.ErrorCode.ToString() }
+        };
+
+        if (campusException is ServiceTierLimitException limitException)
+        {
+            problemDetails.Extensions["feature"] = limitException.Feature.ToString();
+            problemDetails.Extensions["limit"] = limitException.Limit;
+            problemDetails.Extensions["resetsAt"] = limitException.ResetsAt;
+        }
+
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             Exception = exception,
-            ProblemDetails = new ProblemDetails
-            {
-                Status = statusCode,
-                Title = ReasonPhrases.GetReasonPhrase(statusCode),
-                Detail = campusException.Message,
-                Extensions = { ["errorCode"] = campusException.ErrorCode.ToString() }
-            }
+            ProblemDetails = problemDetails
         });
     }
 
@@ -44,6 +53,7 @@ public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService
             case ErrorCode.Conflict:
                 return StatusCodes.Status409Conflict;
             case ErrorCode.Forbidden:
+            case ErrorCode.ServiceTierLimitReached:
                 return StatusCodes.Status403Forbidden;
             case ErrorCode.TooManyRequests:
                 return StatusCodes.Status429TooManyRequests;

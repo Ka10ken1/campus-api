@@ -4,5 +4,8 @@ public enum AdminActionType
 {
     ResolveReport,
     SuspendUser,
-    UnsuspendUser
+    UnsuspendUser,
+    UpdateServiceTierLimit,
+    GrantServiceTier,
+    RevokeServiceTier
 }

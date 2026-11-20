@@ -37,7 +37,7 @@ public class GetConversationStudySessionsHandler(
             {
                 Id = x.Id,
                 ConversationId = x.ConversationId,
-                CreatedById = x.CreatedById,
+                CreatedById = x.CreatedByUserId,
                 Title = x.Title,
                 Location = x.Location,
                 OnlineUrl = x.OnlineUrl,

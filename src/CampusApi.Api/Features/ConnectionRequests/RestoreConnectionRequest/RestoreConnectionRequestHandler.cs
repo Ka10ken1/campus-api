@@ -19,7 +19,7 @@ public class RestoreConnectionRequestHandler(
         var userId = currentUser.UserId;
 
         var request = await dbContext.ConnectionRequests
-            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.ReceiverId == userId, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.ReceiverUserId == userId, cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(request, nameof(ConnectionRequest), command.RequestId);
 
@@ -29,8 +29,8 @@ public class RestoreConnectionRequestHandler(
         }
 
         var isBlocked = await dbContext.BlockedUsers.AnyAsync(
-            x => (x.UserId == userId && x.BlockedUserId == request.RequesterId)
-                 || (x.UserId == request.RequesterId && x.BlockedUserId == userId),
+            x => (x.UserId == userId && x.BlockedUserId == request.RequesterUserId)
+                 || (x.UserId == request.RequesterUserId && x.BlockedUserId == userId),
             cancellationToken);
 
         if (isBlocked)

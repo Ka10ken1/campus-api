@@ -27,7 +27,7 @@ public class UpdateStudySessionHandler(
 
         EntityNotFoundException.ThrowIfNull(session, nameof(StudySession), command.SessionId);
 
-        if (session.CreatedById != userId)
+        if (session.CreatedByUserId != userId)
         {
             throw new ForbiddenException("Only the person who created the session can change it.");
         }

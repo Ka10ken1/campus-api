@@ -21,8 +21,8 @@ public class RemoveConnectionHandler(
 
         var removed = await dbContext.ConnectionRequests
             .Where(x => x.Status == ConnectionRequestStatus.Accepted
-                        && ((x.RequesterId == userId && x.ReceiverId == command.UserId)
-                            || (x.RequesterId == command.UserId && x.ReceiverId == userId)))
+                        && ((x.RequesterUserId == userId && x.ReceiverUserId == command.UserId)
+                            || (x.RequesterUserId == command.UserId && x.ReceiverUserId == userId)))
             .ExecuteDeleteAsync(cancellationToken);
 
         if (removed > 0)

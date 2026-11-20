@@ -33,7 +33,7 @@ public class GetAdminReportsHandler(
             .Select(x => new AdminReportResponse
             {
                 Id = x.Id,
-                Reporter = new AdminUserResponse { Id = x.ReporterId, DisplayName = x.Reporter!.DisplayName },
+                Reporter = new AdminUserResponse { Id = x.ReporterUserId, DisplayName = x.ReporterUser!.DisplayName },
                 ReportedUser = new AdminUserResponse { Id = x.ReportedUserId, DisplayName = x.ReportedUser!.DisplayName },
                 ReportedUserSuspended = x.ReportedUser.SuspendedAt != null,
                 MessageId = x.MessageId,
@@ -43,7 +43,7 @@ public class GetAdminReportsHandler(
                 Status = x.Status,
                 CreatedAt = x.CreatedAt,
                 ReviewedAt = x.ReviewedAt,
-                ReviewedBy = x.ReviewedBy == null ? null : x.ReviewedBy.DisplayName,
+                ReviewedBy = x.ReviewedByUser == null ? null : x.ReviewedByUser.DisplayName,
                 ReviewNote = x.ReviewNote
             })
             .ToListAsync(cancellationToken);

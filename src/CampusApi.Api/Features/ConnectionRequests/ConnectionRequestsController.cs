@@ -1,3 +1,4 @@
+using CampusApi.Api.Common.ServiceTiers;
 using CampusApi.Api.Features.ConnectionRequests.AcceptConnectionRequest;
 using CampusApi.Api.Features.ConnectionRequests.CancelConnectionRequest;
 using CampusApi.Api.Features.ConnectionRequests.DeclineConnectionRequest;
@@ -48,6 +49,7 @@ public class ConnectionRequestsController(
     }
 
     [HttpPost("users/{id:guid}/connection-requests")]
+    [ServiceTierLimit(FeatureEnum.DailyConnectionRequests)]
     public async Task<ActionResult<Guid>> SendConnectionRequest(Guid id, CancellationToken cancellationToken)
     {
         var requestId = await sender.Send(new SendConnectionRequestCommand(id), cancellationToken);

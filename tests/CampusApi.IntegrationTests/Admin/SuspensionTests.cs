@@ -132,7 +132,7 @@ public class SuspensionTests(ApiFixture api)
         await Suspend(admin, user.Id, "Repeated harassment");
 
         var action = await api.UseDbAsync(db => db.AdminActions.SingleAsync(x => x.TargetUserId == user.Id));
-        Assert.Equal(admin.Id, action.AdminId);
+        Assert.Equal(admin.Id, action.AdminUserId);
         Assert.Equal(AdminActionType.SuspendUser, action.Type);
         Assert.Equal("Repeated harassment", action.Note);
     }

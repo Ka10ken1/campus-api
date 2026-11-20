@@ -47,7 +47,7 @@ public class GetConversationsHandler(
                     {
                         Id = m.Id,
                         ConversationId = m.ConversationId,
-                        SenderId = m.SenderId,
+                        SenderId = m.SenderUserId,
                         Body = m.Body,
                         CreatedAt = m.CreatedAt,
                         EditedAt = m.EditedAt,
@@ -62,7 +62,7 @@ public class GetConversationsHandler(
                     })
                     .FirstOrDefault(),
                 UnreadCount = x.Conversation.Messages
-                    .Count(m => m.SenderId != userId && (x.LastReadAt == null || m.CreatedAt > x.LastReadAt)),
+                    .Count(m => m.SenderUserId != userId && (x.LastReadAt == null || m.CreatedAt > x.LastReadAt)),
                 CreatedAt = x.Conversation.CreatedAt
             })
             .ToListAsync(cancellationToken);

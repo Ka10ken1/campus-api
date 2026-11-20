@@ -51,7 +51,7 @@ public class UnsuspendUserHandler(
         dbContext.AdminActions.Add(new AdminAction
         {
             Id = Guid.CreateVersion7(now),
-            AdminId = adminId,
+            AdminUserId = adminId,
             Type = AdminActionType.UnsuspendUser,
             TargetUserId = command.UserId,
             CreatedAt = now

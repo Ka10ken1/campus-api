@@ -16,11 +16,11 @@ public class AdminActionConfiguration : IEntityTypeConfiguration<AdminAction>
         builder.Property(x => x.Note).HasMaxLength(1000);
 
         builder.HasIndex(x => x.TargetUserId);
-        builder.HasIndex(x => new { x.AdminId, x.CreatedAt });
+        builder.HasIndex(x => new { x.AdminUserId, x.CreatedAt });
 
-        builder.HasOne(x => x.Admin)
+        builder.HasOne(x => x.AdminUser)
             .WithMany()
-            .HasForeignKey(x => x.AdminId)
+            .HasForeignKey(x => x.AdminUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.TargetUser)

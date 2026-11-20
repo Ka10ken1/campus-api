@@ -10,4 +10,5 @@ public interface IChatNotifier
     Task ConversationReadAsync(IEnumerable<Guid> participantIds, ConversationReadEvent readEvent);
     Task GroupChangedAsync(IEnumerable<Guid> userIds, Guid conversationId);
     Task StudySessionInvitedAsync(IEnumerable<Guid> userIds, StudySessionInvitedEvent invitedEvent);
+    Task ServiceTierChangedAsync(Guid userId);
 }

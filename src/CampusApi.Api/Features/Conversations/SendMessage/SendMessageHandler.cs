@@ -58,7 +58,7 @@ public class SendMessageHandler(
                 .Select(x => new MessageReplyResponse
                 {
                     Id = x.Id,
-                    SenderId = x.SenderId,
+                    SenderId = x.SenderUserId,
                     Body = x.Body.Length > MessageLimits.ReplyPreviewLength ? x.Body.Substring(0, MessageLimits.ReplyPreviewLength) : x.Body,
                     IsDeleted = x.DeletedAt != null,
                     AttachmentContentType = x.AttachmentFile == null ? null : x.AttachmentFile.ContentType
@@ -100,7 +100,7 @@ public class SendMessageHandler(
         {
             Id = Guid.CreateVersion7(now),
             ConversationId = command.ConversationId,
-            SenderId = userId,
+            SenderUserId = userId,
             Body = body,
             CreatedAt = now,
             ReplyToMessageId = replyTo?.Id,
@@ -125,7 +125,7 @@ public class SendMessageHandler(
         {
             Id = message.Id,
             ConversationId = message.ConversationId,
-            SenderId = message.SenderId,
+            SenderId = message.SenderUserId,
             Body = message.Body,
             CreatedAt = message.CreatedAt,
             Attachment = attachment,

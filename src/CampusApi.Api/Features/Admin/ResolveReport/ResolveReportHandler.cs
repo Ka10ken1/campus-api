@@ -46,13 +46,13 @@ public class ResolveReportHandler(
 
         report.Status = command.Resolution;
         report.ReviewedAt = now;
-        report.ReviewedById = adminId;
+        report.ReviewedByUserId = adminId;
         report.ReviewNote = string.IsNullOrEmpty(note) ? null : note;
 
         dbContext.AdminActions.Add(new AdminAction
         {
             Id = Guid.CreateVersion7(now),
-            AdminId = adminId,
+            AdminUserId = adminId,
             Type = AdminActionType.ResolveReport,
             TargetUserId = report.ReportedUserId,
             ReportId = report.Id,

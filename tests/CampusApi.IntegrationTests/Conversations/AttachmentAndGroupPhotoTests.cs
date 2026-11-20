@@ -33,7 +33,7 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
         var member = await api.CreateUserAsync("Member");
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterId = owner.Id, ReceiverId = member.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = owner.Id, ReceiverUserId = member.Id, Status = ConnectionRequestStatus.Accepted });
             await db.SaveChangesAsync();
         });
         var group = await Json(await owner.Client.PostAsJsonAsync("/groups", new { name = "Algorithms", memberIds = new[] { member.Id } }));
@@ -66,12 +66,15 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
     public async Task Unsupported_files_are_refused_before_upload()
     {
         var ana = await api.CreateUserAsync();
+        await Seed.ProAsync(api, ana);
 
         var exe = await ana.Client.PostAsJsonAsync("/files", new { fileName = "a.exe", contentType = "application/x-msdownload", sizeBytes = 100 });
-        var huge = await ana.Client.PostAsJsonAsync("/files", new { fileName = "a.pdf", contentType = "application/pdf", sizeBytes = 100L * 1024 * 1024 });
+        var huge = await ana.Client.PostAsJsonAsync("/files", new { fileName = "a.pdf", contentType = "application/pdf", sizeBytes = 50L * 1024 * 1024 + 1 });
+        var withinLimit = await ana.Client.PostAsJsonAsync("/files", new { fileName = "a.pdf", contentType = "application/pdf", sizeBytes = 50L * 1024 * 1024 });
 
         Assert.Equal(HttpStatusCode.BadRequest, exe.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, huge.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, huge.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, withinLimit.StatusCode);
     }
 
     [Fact]
