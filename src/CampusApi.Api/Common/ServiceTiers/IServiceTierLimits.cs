@@ -18,7 +18,4 @@ public interface IServiceTierLimits
 
     Task<QuotaUsage> GetQuotaUsageAsync(Guid userId, FeatureLimit limit, CancellationToken cancellationToken);
 
-    Task<long?> CountAsync(Guid userId, FeatureEnum feature, CancellationToken cancellationToken);
-
-    void InvalidateLimits();
-}
+    Task<long?> CountAsync(Guid userId, FeatureEnum feature, CancellationToken cancellationToken);}

@@ -1,22 +1,19 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Indexes;
 using CampusApi.Data;
 using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace CampusApi.Api.Common.ServiceTiers;
 
 public class ServiceTierLimits(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
-    IMemoryCache memoryCache,
+    IndexProvider indexProvider,
     IEnumerable<IFeatureCounter> featureCounters
 ) : IServiceTierLimits
 {
-    private const string LimitsCacheKey = "service-tier-limits";
-
-    private static readonly TimeSpan LimitsCacheDuration = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan RollingWindow = TimeSpan.FromHours(24);
 
     private readonly Dictionary<Guid, ServiceTierEnum> _tiers = [];
@@ -45,33 +42,18 @@ public class ServiceTierLimits(
     public async Task<FeatureLimit> GetLimitAsync(Guid userId, FeatureEnum feature, CancellationToken cancellationToken)
     {
         var tier = await GetTierAsync(userId, cancellationToken);
-        var limits = await GetLimitsAsync(tier, cancellationToken);
+        var item = await indexProvider.ServiceTiers.GetAsync(tier, cancellationToken);
 
-        return limits.SingleOrDefault(x => x.Feature == feature)
-            ?? throw new InvalidOperationException($"Service tier '{tier}' has no limit configured for feature '{feature}'.");
+        return item.Limits.TryGetValue(feature, out var limit)
+            ? limit
+            : throw new InvalidOperationException($"Service tier '{tier}' has no limit configured for feature '{feature}'.");
     }
 
     public async Task<IReadOnlyList<FeatureLimit>> GetLimitsAsync(ServiceTierEnum tier, CancellationToken cancellationToken)
     {
-        var all = await memoryCache.GetOrCreateAsync(LimitsCacheKey, async entry =>
-        {
-            entry.AbsoluteExpirationRelativeToNow = LimitsCacheDuration;
+        var item = await indexProvider.ServiceTiers.GetAsync(tier, cancellationToken);
 
-            var rows = await dbContext.ServiceTierLimits
-                .AsNoTracking()
-                .Select(x => new
-                {
-                    x.ServiceTierId,
-                    Limit = new FeatureLimit(x.FeatureId, x.Feature!.Kind, x.Feature.Period, x.IsEnabled, x.Limit)
-                })
-                .ToListAsync(cancellationToken);
-
-            return rows
-                .GroupBy(x => x.ServiceTierId)
-                .ToDictionary(x => x.Key, x => (IReadOnlyList<FeatureLimit>)x.Select(r => r.Limit).OrderBy(r => r.Feature).ToList());
-        });
-
-        return all!.GetValueOrDefault(tier) ?? [];
+        return item.Limits.Values.OrderBy(x => x.Feature).ToList();
     }
 
     public async Task EnsureAllowedAsync(Guid userId, FeatureEnum feature, long? requestedValue, CancellationToken cancellationToken)
@@ -209,11 +191,6 @@ public class ServiceTierLimits(
         var counter = featureCounters.SingleOrDefault(x => x.Feature == feature);
 
         return counter is null ? null : await counter.CountAsync(userId, cancellationToken);
-    }
-
-    public void InvalidateLimits()
-    {
-        memoryCache.Remove(LimitsCacheKey);
     }
 
     private static int LockKey(Guid userId) => BitConverter.ToInt32(userId.ToByteArray(), 0);

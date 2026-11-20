@@ -1,12 +1,14 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
-using CampusApi.Api.Common.ServiceTiers;
+using CampusApi.Api.Common.Indexes;
 using CampusApi.Api.Features.Admin.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Enums;
+using CampusApi.Messaging.Contracts;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Admin.UpdateServiceTierLimit;
@@ -15,7 +17,8 @@ public class UpdateServiceTierLimitHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IServiceTierLimits serviceTierLimits
+    IndexProvider indexProvider,
+    IPublishEndpoint publishEndpoint
 ) : ICommandHandler<UpdateServiceTierLimitCommand, AdminServiceTierLimitResponse>
 {
     public async Task<AdminServiceTierLimitResponse> Handle(UpdateServiceTierLimitCommand command, CancellationToken cancellationToken)
@@ -55,9 +58,11 @@ public class UpdateServiceTierLimitHandler(
             CreatedAt = now
         });
 
+        await publishEndpoint.Publish(new IndexResetMessage { Index = indexProvider.ServiceTiers.Name }, cancellationToken);
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        serviceTierLimits.InvalidateLimits();
+        indexProvider.ServiceTiers.Reset();
 
         return await dbContext.ServiceTierLimits
             .Where(x => x.ServiceTierId == command.ServiceTier && x.FeatureId == command.Feature)

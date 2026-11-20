@@ -786,7 +786,7 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("report_id");
 
-                    b.Property<Guid>("TargetUserId")
+                    b.Property<Guid?>("TargetUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("target_user_id");
 
@@ -999,9 +999,9 @@ namespace CampusApi.Data.Migrations
                         new
                         {
                             Id = 3,
-                            Description = "Largest file you can send in a chat, in bytes.",
+                            Description = "Largest file you can upload, in bytes.",
                             Kind = 4,
-                            Name = "Chat attachment size",
+                            Name = "Upload size",
                             Period = 1
                         },
                         new
@@ -2299,7 +2299,6 @@ namespace CampusApi.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TargetUserId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_admin_actions_users_target_user_id");
 
                     b.Navigation("AdminUser");
