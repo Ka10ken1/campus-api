@@ -18,13 +18,13 @@ public class GetConnectionsHandler(
 
         return await dbContext.ConnectionRequests
             .Where(x => x.Status == ConnectionRequestStatus.Accepted
-                        && (x.RequesterId == userId || x.ReceiverId == userId))
+                        && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
             .OrderByDescending(x => x.RespondedAt)
             .Select(x => new ConnectionResponse
             {
-                UserId = x.RequesterId == userId ? x.ReceiverId : x.RequesterId,
-                DisplayName = x.RequesterId == userId ? x.Receiver!.DisplayName : x.Requester!.DisplayName,
-                AvatarUrl = x.RequesterId == userId ? x.Receiver!.AvatarUrl : x.Requester!.AvatarUrl,
+                UserId = x.RequesterUserId == userId ? x.ReceiverUserId : x.RequesterUserId,
+                DisplayName = x.RequesterUserId == userId ? x.ReceiverUser!.DisplayName : x.RequesterUser!.DisplayName,
+                AvatarUrl = x.RequesterUserId == userId ? x.ReceiverUser!.AvatarUrl : x.RequesterUser!.AvatarUrl,
                 ConnectedAt = x.RespondedAt!.Value
             })
             .ToListAsync(cancellationToken);

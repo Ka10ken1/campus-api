@@ -9,7 +9,7 @@ public class UserReportConfiguration : IEntityTypeConfiguration<UserReport>
 {
     public void Configure(EntityTypeBuilder<UserReport> builder)
     {
-        builder.ToTable("user_reports", x => x.HasCheckConstraint("ck_user_reports_not_self", "reporter_id <> reported_user_id"));
+        builder.ToTable("user_reports", x => x.HasCheckConstraint("ck_user_reports_not_self", "reporter_user_id <> reported_user_id"));
 
         builder.HasKey(x => x.Id);
 
@@ -21,9 +21,9 @@ public class UserReportConfiguration : IEntityTypeConfiguration<UserReport>
 
         builder.HasIndex(x => new { x.Status, x.CreatedAt });
 
-        builder.HasOne(x => x.Reporter)
+        builder.HasOne(x => x.ReporterUser)
             .WithMany()
-            .HasForeignKey(x => x.ReporterId)
+            .HasForeignKey(x => x.ReporterUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.ReportedUser)
@@ -31,9 +31,9 @@ public class UserReportConfiguration : IEntityTypeConfiguration<UserReport>
             .HasForeignKey(x => x.ReportedUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(x => x.ReviewedBy)
+        builder.HasOne(x => x.ReviewedByUser)
             .WithMany()
-            .HasForeignKey(x => x.ReviewedById)
+            .HasForeignKey(x => x.ReviewedByUserId)
             .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(x => x.Message)

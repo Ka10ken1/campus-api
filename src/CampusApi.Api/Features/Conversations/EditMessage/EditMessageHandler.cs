@@ -29,7 +29,7 @@ public class EditMessageHandler(
 
         EntityNotFoundException.ThrowIfNull(message, nameof(Message), command.MessageId);
 
-        if (message.SenderId != userId)
+        if (message.SenderUserId != userId)
         {
             throw new ForbiddenException("You can only edit your own messages.");
         }
@@ -55,7 +55,7 @@ public class EditMessageHandler(
             {
                 Id = x.Id,
                 ConversationId = x.ConversationId,
-                SenderId = x.SenderId,
+                SenderId = x.SenderUserId,
                 Body = x.Body,
                 CreatedAt = x.CreatedAt,
                 EditedAt = x.EditedAt,
@@ -71,7 +71,7 @@ public class EditMessageHandler(
                 ReplyTo = x.ReplyToMessage == null ? null : new MessageReplyResponse
                 {
                     Id = x.ReplyToMessage.Id,
-                    SenderId = x.ReplyToMessage.SenderId,
+                    SenderId = x.ReplyToMessage.SenderUserId,
                     Body = x.ReplyToMessage.Body.Length > MessageLimits.ReplyPreviewLength
                         ? x.ReplyToMessage.Body.Substring(0, MessageLimits.ReplyPreviewLength)
                         : x.ReplyToMessage.Body,

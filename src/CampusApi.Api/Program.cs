@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Indexes;
 using CampusApi.Messaging;
 using CampusApi.Observability;
 using CampusApi.Storage;
@@ -15,6 +16,7 @@ using Hangfire.PostgreSql;
 using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.ServiceTiers;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
@@ -58,6 +60,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IMessagingPolicy, MessagingPolicy>();
+builder.Services.AddSingleton<ServiceTierIndex>();
+builder.Services.AddSingleton<IndexProvider>();
+builder.Services.AddScoped<IServiceTierLimits, ServiceTierLimits>();
 
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
@@ -127,6 +132,12 @@ builder.Services.AddSignalR()
 builder.Services.AddSingleton<IUserIdProvider, SubjectUserIdProvider>();
 builder.Services.AddEventBus(builder.Configuration, bus =>
 {
+    bus.AddConsumer<IndexResetConsumer>().Endpoint(endpoint =>
+    {
+        endpoint.InstanceId = IndexResetConsumer.InstanceId;
+        endpoint.Temporary = true;
+    });
+
     bus.AddEntityFrameworkOutbox<CampusDbContext>(outbox =>
     {
         outbox.UsePostgres();

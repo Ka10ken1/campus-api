@@ -47,8 +47,8 @@ public class BlockUserHandler(
         });
 
         var connectionRequests = await dbContext.ConnectionRequests
-            .Where(x => (x.RequesterId == userId && x.ReceiverId == command.UserId)
-                        || (x.RequesterId == command.UserId && x.ReceiverId == userId))
+            .Where(x => (x.RequesterUserId == userId && x.ReceiverUserId == command.UserId)
+                        || (x.RequesterUserId == command.UserId && x.ReceiverUserId == userId))
             .ToListAsync(cancellationToken);
 
         dbContext.ConnectionRequests.RemoveRange(connectionRequests);

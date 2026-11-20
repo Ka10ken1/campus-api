@@ -16,7 +16,7 @@ public class OutboxTests(ApiFixture api)
     {
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterId = first.Id, ReceiverId = second.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = first.Id, ReceiverUserId = second.Id, Status = ConnectionRequestStatus.Accepted });
             await db.SaveChangesAsync();
         });
     }

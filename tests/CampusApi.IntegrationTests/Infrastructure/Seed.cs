@@ -1,11 +1,13 @@
+using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Entities.Universities;
+using CampusApi.Data.Enums;
 using NetTopologySuite.Geometries;
 
 namespace CampusApi.IntegrationTests.Infrastructure;
 
 public static class Seed
 {
-    public static async Task<(University University, string Domain)> UniversityAsync(ApiFixture api)
+    public static async Task<(University University, string Domain)> UniversityAsync(ApiFixture api, Point? location = null)
     {
         var domain = $"uni{Guid.NewGuid():N}.edu";
 
@@ -15,7 +17,7 @@ public static class Seed
             Name = $"University {domain}",
             Country = "Georgia",
             City = "Tbilisi",
-            Location = new Point(44.8, 41.7) { SRID = 4326 },
+            Location = location ?? new Point(44.8, 41.7) { SRID = 4326 },
             IsActive = true
         };
 
@@ -63,5 +65,62 @@ public static class Seed
         });
 
         return universityEmail;
+    }
+
+    public static async Task<Enrollment> EnrollmentAsync(ApiFixture api, TestUser user, University university, FieldOfStudy fieldOfStudy)
+    {
+        var universityEmail = await VerifiedEmailAsync(api, user, university);
+
+        var enrollment = new Enrollment
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            UniversityId = university.Id,
+            UniversityEmailId = universityEmail.Id,
+            FieldOfStudyId = fieldOfStudy.Id,
+            DegreeLevel = DegreeLevel.Bachelor,
+            StartYear = 2024
+        };
+
+        await api.UseDbAsync(async db =>
+        {
+            db.Enrollments.Add(enrollment);
+            await db.SaveChangesAsync();
+        });
+
+        return enrollment;
+    }
+
+    public static async Task ProAsync(ApiFixture api, TestUser user, DateTimeOffset? endsAt = null)
+    {
+        await api.UseDbAsync(async db =>
+        {
+            db.ServiceTierGrants.Add(new ServiceTierGrant
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                ServiceTierId = ServiceTierEnum.Pro,
+                Source = ServiceTierGrantSource.Admin,
+                StartsAt = DateTimeOffset.UtcNow.AddMinutes(-1),
+                EndsAt = endsAt,
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        });
+    }
+
+    public static async Task FeatureUsagesAsync(ApiFixture api, TestUser user, FeatureEnum feature, int count, DateTimeOffset occurredAt)
+    {
+        await api.UseDbAsync(async db =>
+        {
+            db.FeatureUsages.AddRange(Enumerable.Range(0, count).Select(_ => new FeatureUsage
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                FeatureId = feature,
+                OccurredAt = occurredAt
+            }));
+            await db.SaveChangesAsync();
+        });
     }
 }

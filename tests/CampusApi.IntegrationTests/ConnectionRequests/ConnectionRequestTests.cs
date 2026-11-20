@@ -14,7 +14,7 @@ public class ConnectionRequestTests(ApiFixture api)
 
     private Task<List<ConnectionRequest>> RequestsBetween(TestUser first, TestUser second) =>
         api.UseDbAsync(db => db.ConnectionRequests
-            .Where(x => (x.RequesterId == first.Id && x.ReceiverId == second.Id) || (x.RequesterId == second.Id && x.ReceiverId == first.Id))
+            .Where(x => (x.RequesterUserId == first.Id && x.ReceiverUserId == second.Id) || (x.RequesterUserId == second.Id && x.ReceiverUserId == first.Id))
             .ToListAsync());
 
     private async Task<Guid> SendAndGetId(TestUser from, TestUser to)
@@ -36,7 +36,7 @@ public class ConnectionRequestTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var request = Assert.Single(await RequestsBetween(ana, bea));
-        Assert.Equal(ana.Id, request.RequesterId);
+        Assert.Equal(ana.Id, request.RequesterUserId);
         Assert.Equal(ConnectionRequestStatus.Pending, request.Status);
     }
 

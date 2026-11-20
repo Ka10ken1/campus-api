@@ -8,7 +8,7 @@ public class FileObject
     public Guid Id { get; set; }
 
     public Guid CreatedByUserId { get; set; }
-    public User? CreatedBy { get; set; }
+    public User? CreatedByUser { get; set; }
 
     public Guid? BucketId { get; set; }
     public FileBucket? Bucket { get; set; }

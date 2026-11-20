@@ -93,13 +93,13 @@ public class GetUserProfileHandler(
 
         var connection = await dbContext.ConnectionRequests
             .Where(x => (x.Status == ConnectionRequestStatus.Pending || x.Status == ConnectionRequestStatus.Accepted)
-                        && ((x.RequesterId == viewerId && x.ReceiverId == user.Id)
-                            || (x.RequesterId == user.Id && x.ReceiverId == viewerId)))
+                        && ((x.RequesterUserId == viewerId && x.ReceiverUserId == user.Id)
+                            || (x.RequesterUserId == user.Id && x.ReceiverUserId == viewerId)))
             .Select(x => new ProfileConnectionResponse
             {
                 RequestId = x.Id,
                 Status = x.Status,
-                Direction = x.RequesterId == viewerId ? ConnectionRequestDirection.Outgoing : ConnectionRequestDirection.Incoming
+                Direction = x.RequesterUserId == viewerId ? ConnectionRequestDirection.Outgoing : ConnectionRequestDirection.Incoming
             })
             .FirstOrDefaultAsync(cancellationToken);
 

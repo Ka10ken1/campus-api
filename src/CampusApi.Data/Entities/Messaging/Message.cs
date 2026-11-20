@@ -10,8 +10,8 @@ public class Message
     public Guid ConversationId { get; set; }
     public Conversation? Conversation { get; set; }
 
-    public Guid SenderId { get; set; }
-    public User? Sender { get; set; }
+    public Guid SenderUserId { get; set; }
+    public User? SenderUser { get; set; }
 
     public required string Body { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

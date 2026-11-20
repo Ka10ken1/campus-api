@@ -5,6 +5,7 @@ using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Notifications;
+using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
 using MassTransit;
@@ -39,6 +40,11 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<UserReport> UserReports { get; set; }
     public DbSet<DeviceToken> DeviceTokens { get; set; }
     public DbSet<AdminAction> AdminActions { get; set; }
+    public DbSet<Feature> Features { get; set; }
+    public DbSet<ServiceTier> ServiceTiers { get; set; }
+    public DbSet<ServiceTierLimit> ServiceTierLimits { get; set; }
+    public DbSet<ServiceTierGrant> ServiceTierGrants { get; set; }
+    public DbSet<FeatureUsage> FeatureUsages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

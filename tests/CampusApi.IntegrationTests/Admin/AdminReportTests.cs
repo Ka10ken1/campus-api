@@ -14,7 +14,7 @@ public class AdminReportTests(ApiFixture api)
         await reporter.Client.PostAsJsonAsync("/reports", new { userId = reported.Id, reason, details });
 
         return await api.UseDbAsync(db => db.UserReports
-            .Where(x => x.ReporterId == reporter.Id && x.ReportedUserId == reported.Id)
+            .Where(x => x.ReporterUserId == reporter.Id && x.ReportedUserId == reported.Id)
             .Select(x => x.Id)
             .SingleAsync());
     }
@@ -142,7 +142,7 @@ public class AdminReportTests(ApiFixture api)
         await admin.Client.PostAsJsonAsync($"/admin/reports/{reportId}/resolve", new { resolution = "ActionTaken", note = "Warned" });
 
         var action = await api.UseDbAsync(db => db.AdminActions.SingleAsync(x => x.ReportId == reportId));
-        Assert.Equal(admin.Id, action.AdminId);
+        Assert.Equal(admin.Id, action.AdminUserId);
         Assert.Equal(AdminActionType.ResolveReport, action.Type);
         Assert.Equal(reported.Id, action.TargetUserId);
         Assert.Equal("Warned", action.Note);

@@ -20,7 +20,7 @@ public class DeclineConnectionRequestHandler(
         var userId = currentUser.UserId;
 
         var request = await dbContext.ConnectionRequests
-            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.ReceiverId == userId, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Id == command.RequestId && x.ReceiverUserId == userId, cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(request, nameof(ConnectionRequest), command.RequestId);
 

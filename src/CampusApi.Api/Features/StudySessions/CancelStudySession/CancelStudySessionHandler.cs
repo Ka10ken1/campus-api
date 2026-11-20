@@ -24,7 +24,7 @@ public class CancelStudySessionHandler(
 
         EntityNotFoundException.ThrowIfNull(session, nameof(StudySession), command.SessionId);
 
-        if (session.CreatedById != userId)
+        if (session.CreatedByUserId != userId)
         {
             throw new ForbiddenException("Only the person who created the session can cancel it.");
         }

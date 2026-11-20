@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Paging;
+using CampusApi.Api.Common.ServiceTiers;
 using CampusApi.Api.Features.Users.DeactivateAccount;
 using CampusApi.Api.Features.Users.DiscoverUsers;
 using CampusApi.Api.Features.Users.DeleteAccount;
@@ -9,6 +10,7 @@ using CampusApi.Api.Features.Users.RemoveAvatar;
 using CampusApi.Api.Features.Users.SetAvatar;
 using CampusApi.Api.Features.Users.UpdatePrivacySettings;
 using CampusApi.Api.Features.Users.UpdateProfile;
+using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -53,6 +55,26 @@ public class UsersController(
     public async Task<ActionResult<PagedResponse<UserSummaryResponse>>> DiscoverUsers([FromQuery] DiscoverUsersRequest request, CancellationToken cancellationToken)
     {
         var query = new DiscoverUsersQuery(
+            DiscoveryScope.Nearby,
+            request.UniversityId,
+            request.FieldOfStudyId,
+            request.DegreeLevel,
+            request.Interest,
+            request.Search,
+            request.Page,
+            request.PageSize);
+
+        var response = await sender.Send(query, cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpGet("users/all-universities")]
+    [ServiceTierLimit(FeatureEnum.CrossUniversityDiscovery)]
+    public async Task<ActionResult<PagedResponse<UserSummaryResponse>>> DiscoverUsersAcrossUniversities([FromQuery] DiscoverUsersRequest request, CancellationToken cancellationToken)
+    {
+        var query = new DiscoverUsersQuery(
+            DiscoveryScope.AllUniversities,
             request.UniversityId,
             request.FieldOfStudyId,
             request.DegreeLevel,
