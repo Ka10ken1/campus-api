@@ -1,8 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Storage;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +15,7 @@ public class DeleteStudyPlanTopicHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IStudyPlanLocks studyPlanLocks,
-    IStudyPlanFiles studyPlanFiles
+    IFileService fileService
 ) : ICommandHandler<DeleteStudyPlanTopicCommand, Unit>
 {
     public async Task<Unit> Handle(DeleteStudyPlanTopicCommand command, CancellationToken cancellationToken)
@@ -45,14 +47,14 @@ public class DeleteStudyPlanTopicHandler(
             .Select(x => x.ResponseFileId!.Value)
             .ToListAsync(cancellationToken);
 
-        var files = await studyPlanFiles.MarkDeletedAsync([.. attachmentFileIds, .. answerFileIds, .. responseFileIds], cancellationToken);
+        var files = await fileService.MarkDeletedAsync([.. attachmentFileIds, .. answerFileIds, .. responseFileIds], cancellationToken);
 
         dbContext.StudyPlanTopics.Remove(topic);
         topic.StudyPlan!.UpdatedAt = timeProvider.GetUtcNow();
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        await studyPlanFiles.DeleteObjectsAsync(files, cancellationToken);
+        await fileService.DeleteObjectsAsync(files, cancellationToken);
 
         return Unit.Value;
     }

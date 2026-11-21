@@ -1,11 +1,12 @@
 using CampusApi.Api.Features.Conversations.Dtos;
+using CampusApi.Api.Features.Files;
 using CampusApi.Storage;
 
 namespace CampusApi.Api.Features.Conversations;
 
 public static class MessageAttachments
 {
-    public static MessageResponse WithSignedAttachment(this MessageResponse message, IFileStorage fileStorage)
+    public static MessageResponse WithSignedAttachment(this MessageResponse message, IFileService fileService)
     {
         if (message.Attachment is not { } attachment)
         {
@@ -16,7 +17,7 @@ public static class MessageAttachments
         {
             Attachment = attachment with
             {
-                Url = fileStorage.CreateDownloadUrl(FileBucketKeys.ChatFiles, attachment.StorageKey, attachment.FileName)
+                Url = fileService.CreateDownloadUrl(FileBucketKeys.ChatFiles, attachment.StorageKey, attachment.FileName)
             }
         };
     }

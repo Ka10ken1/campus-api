@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
@@ -21,8 +22,8 @@ public class CreateStudyPlanTopicHandler(
         var userId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
 
-        var title = StudyPlanRules.RequiredText(command.Title, "Title", StudyPlanLimits.TitleMaxLength);
-        var notes = StudyPlanRules.OptionalText(command.Notes, "Notes", StudyPlanLimits.NotesMaxLength);
+        var title = TextRules.Required(command.Title, "Title", StudyPlanLimits.TitleMaxLength);
+        var notes = TextRules.Optional(command.Notes, "Notes", StudyPlanLimits.NotesMaxLength);
         var (confidence, estimatedMinutes) = StudyPlanRules.ValidateTopic(command.Confidence, command.EstimatedMinutes);
 
         var plan = await dbContext.StudyPlans

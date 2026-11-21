@@ -3,7 +3,6 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
-using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
 using MediatR;
@@ -14,6 +13,7 @@ namespace CampusApi.Api.Features.Groups.RemoveGroupMember;
 public class RemoveGroupMemberHandler(
     CampusDbContext dbContext,
     ICurrentUser currentUser,
+    IGroupAccess groupAccess,
     IChatNotifier chatNotifier
 ) : ICommandHandler<RemoveGroupMemberCommand, Unit>
 {
@@ -21,31 +21,24 @@ public class RemoveGroupMemberHandler(
     {
         var userId = currentUser.UserId;
 
-        var participants = await dbContext.ConversationParticipants
-            .Include(x => x.Conversation)
-            .Where(x => x.ConversationId == command.GroupId && x.Conversation!.Type == ConversationType.Group)
-            .ToListAsync(cancellationToken);
+        var membership = await groupAccess.GetMembershipAsync(command.GroupId, userId, cancellationToken);
 
-        var me = participants.FirstOrDefault(x => x.UserId == userId);
-
-        EntityNotFoundException.ThrowIfNull(me, nameof(Conversation), command.GroupId);
-
-        var target = participants.FirstOrDefault(x => x.UserId == command.UserId);
+        var target = membership.Participants.FirstOrDefault(x => x.UserId == command.UserId);
 
         EntityNotFoundException.ThrowIfNull(target, nameof(User), command.UserId);
 
         var isLeaving = target.UserId == userId;
 
-        if (!isLeaving && me.Role != ParticipantRole.Owner)
+        if (!isLeaving)
         {
-            throw new ForbiddenException("Only the group owner can do this.");
+            membership.EnsureOwner();
         }
 
-        var remaining = participants.Where(x => x.UserId != target.UserId).OrderBy(x => x.JoinedAt).ToList();
+        var remaining = membership.Participants.Where(x => x.UserId != target.UserId).OrderBy(x => x.JoinedAt).ToList();
 
         if (remaining.Count == 0)
         {
-            dbContext.Conversations.Remove(target.Conversation!);
+            dbContext.Conversations.Remove(membership.Group);
         }
         else
         {
@@ -67,7 +60,7 @@ public class RemoveGroupMemberHandler(
             .Where(x => x.UserId == target.UserId && x.StudySession!.ConversationId == command.GroupId)
             .ExecuteDeleteAsync(cancellationToken);
 
-        await chatNotifier.GroupChangedAsync(participants.Select(x => x.UserId), command.GroupId);
+        await chatNotifier.GroupChangedAsync(membership.MemberIds, command.GroupId);
 
         return Unit.Value;
     }

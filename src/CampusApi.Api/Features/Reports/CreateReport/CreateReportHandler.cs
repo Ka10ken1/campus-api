@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Moderation;
@@ -22,16 +23,11 @@ public class CreateReportHandler(
     public async Task<Unit> Handle(CreateReportCommand command, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
-        var details = command.Details?.Trim();
+        var details = TextRules.Optional(command.Details, "Details", DetailsMaxLength);
 
         if (!Enum.IsDefined(command.Reason))
         {
             throw new BadRequestException("Invalid report reason.");
-        }
-
-        if (details?.Length > DetailsMaxLength)
-        {
-            throw new BadRequestException($"Details must be at most {DetailsMaxLength} characters.");
         }
 
         Guid reportedUserId;

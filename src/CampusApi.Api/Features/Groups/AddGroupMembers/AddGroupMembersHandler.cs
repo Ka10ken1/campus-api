@@ -14,6 +14,7 @@ public class AddGroupMembersHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
+    IGroupAccess groupAccess,
     IChatNotifier chatNotifier
 ) : ICommandHandler<AddGroupMembersCommand, Unit>
 {
@@ -28,28 +29,16 @@ public class AddGroupMembersHandler(
             throw new BadRequestException("Choose at least one person to add.");
         }
 
-        var participants = await dbContext.ConversationParticipants
-            .Include(x => x.Conversation)
-            .Where(x => x.ConversationId == command.GroupId && x.Conversation!.Type == ConversationType.Group)
-            .ToListAsync(cancellationToken);
+        var membership = await groupAccess.GetAsOwnerAsync(command.GroupId, userId, cancellationToken);
 
-        var me = participants.FirstOrDefault(x => x.UserId == userId);
-
-        EntityNotFoundException.ThrowIfNull(me, nameof(Conversation), command.GroupId);
-
-        if (me.Role != ParticipantRole.Owner)
-        {
-            throw new ForbiddenException("Only the group owner can do this.");
-        }
-
-        var newIds = requestedIds.Where(x => participants.All(p => p.UserId != x)).ToList();
+        var newIds = requestedIds.Where(x => membership.Participants.All(p => p.UserId != x)).ToList();
 
         if (newIds.Count == 0)
         {
             return Unit.Value;
         }
 
-        if (participants.Count + newIds.Count > GroupLimits.MaxMembers)
+        if (membership.Participants.Count + newIds.Count > GroupLimits.MaxMembers)
         {
             throw new BadRequestException($"A group can have at most {GroupLimits.MaxMembers} members.");
         }
@@ -83,7 +72,7 @@ public class AddGroupMembersHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        await chatNotifier.GroupChangedAsync([..participants.Select(x => x.UserId), ..newIds], command.GroupId);
+        await chatNotifier.GroupChangedAsync([..membership.MemberIds, ..newIds], command.GroupId);
 
         return Unit.Value;
     }

@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.Admin.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
@@ -25,7 +26,7 @@ public class GrantServiceTierHandler(
     {
         var adminUserId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
-        var note = string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim();
+        var note = TextRules.Optional(command.Note, "The note", NoteMaxLength);
 
         if (!Enum.IsDefined(command.ServiceTier) || command.ServiceTier == ServiceTierEnum.Free)
         {
@@ -35,11 +36,6 @@ public class GrantServiceTierHandler(
         if (command.EndsAt <= now)
         {
             throw new BadRequestException("The end date must be in the future.");
-        }
-
-        if (note?.Length > NoteMaxLength)
-        {
-            throw new BadRequestException($"The note must be at most {NoteMaxLength} characters.");
         }
 
         var userExists = await dbContext.Users

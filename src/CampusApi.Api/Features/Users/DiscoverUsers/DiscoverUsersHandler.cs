@@ -34,7 +34,6 @@ public class DiscoverUsersHandler(
     private const int YouTeachPoints = 10;
     private const int MaxYouTeachPoints = 20;
     private const int SkillSwapPoints = 15;
-    private const double NearbyMeters = 5000;
 
     public async Task<PagedResponse<UserSummaryResponse>> Handle(DiscoverUsersQuery query, CancellationToken cancellationToken)
     {
@@ -94,48 +93,18 @@ public class DiscoverUsersHandler(
             };
         }
 
-        var enrollments = dbContext.Enrollments
-            .Where(x => x.EndedAt == null
-                && x.UserId != viewerId
-                && !x.User!.IsDeactivated
-                && !dbContext.BlockedUsers.Any(b => (b.UserId == viewerId && b.BlockedUserId == x.UserId)
-                    || (b.UserId == x.UserId && b.BlockedUserId == viewerId))
-                && (x.User.ProfileVisibility == ProfileVisibility.Everyone
-                    || (x.User.ProfileVisibility == ProfileVisibility.SameUniversity && x.UniversityId == viewerUniversityId)));
+        var enrollments = DiscoverableStudents.For(dbContext, viewerId, viewerUniversityId)
+            .Matching(query.FieldOfStudyId, query.DegreeLevel, query.Interest, query.Search);
 
         if (query.Scope == DiscoveryScope.Nearby)
         {
             enrollments = enrollments.Where(x => x.UniversityId == viewerUniversityId
-                || x.University!.Location.Distance(viewerLocation) <= NearbyMeters);
+                || x.University!.Location.Distance(viewerLocation) <= DiscoverableStudents.NearbyMeters);
         }
 
         if (query.UniversityId is not null)
         {
             enrollments = enrollments.Where(x => x.UniversityId == query.UniversityId);
-        }
-
-        if (query.FieldOfStudyId is not null)
-        {
-            enrollments = enrollments.Where(x => x.FieldOfStudyId == query.FieldOfStudyId);
-        }
-
-        if (query.DegreeLevel is not null)
-        {
-            enrollments = enrollments.Where(x => x.DegreeLevel == query.DegreeLevel);
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.Interest))
-        {
-            var interest = query.Interest.Trim().ToLowerInvariant();
-
-            enrollments = enrollments.Where(x => x.User!.Interests.Any(i => i.ToLower() == interest));
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var search = query.Search.Trim().ToLowerInvariant();
-
-            enrollments = enrollments.Where(x => x.User!.DisplayName.ToLower().Contains(search));
         }
 
         var rows = await enrollments
@@ -178,7 +147,7 @@ public class DiscoverUsersHandler(
                     + (x.SameDegreeLevel ? DegreeLevelPoints : 0)
                     + (x.SameStartYear ? SameStartYearPoints : x.SimilarStartYear ? SimilarStartYearPoints : 0)
                     + (x.SameUniversity ? SameUniversityPoints : 0)
-                    + (!x.SameUniversity && x.DistanceMeters <= NearbyMeters ? NearbyUniversityPoints : 0)
+                    + (!x.SameUniversity && x.DistanceMeters <= DiscoverableStudents.NearbyMeters ? NearbyUniversityPoints : 0)
                     + Math.Min(x.SharedInterestCount * InterestPoints, MaxInterestPoints)
                     + Math.Min(x.TheyTeachCount * TheyTeachPoints, MaxTheyTeachPoints)
                     + Math.Min(x.YouTeachCount * YouTeachPoints, MaxYouTeachPoints)
@@ -251,7 +220,7 @@ public class DiscoverUsersHandler(
                 {
                     reasons.Add(new MatchReason { Code = MatchReasonCode.SameUniversity, Value = row.University.Name });
                 }
-                else if (row.DistanceMeters <= NearbyMeters)
+                else if (row.DistanceMeters <= DiscoverableStudents.NearbyMeters)
                 {
                     var kilometers = Math.Max(1, (int)Math.Round(row.DistanceMeters!.Value / 1000));
 

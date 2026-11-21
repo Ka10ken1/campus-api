@@ -2,9 +2,9 @@ using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
+using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.GetMessages;
@@ -12,7 +12,7 @@ namespace CampusApi.Api.Features.Conversations.GetMessages;
 public class GetMessagesHandler(
     CampusDbContext dbContext,
     ICurrentUser currentUser,
-    IFileStorage fileStorage
+    IFileService fileService
 ) : IQueryHandler<GetMessagesQuery, MessagesResponse>
 {
     private const int MaxLimit = 100;
@@ -90,7 +90,7 @@ public class GetMessagesHandler(
 
         return new MessagesResponse
         {
-            Items = items.Take(query.Limit).Select(x => x.WithSignedAttachment(fileStorage)).ToList(),
+            Items = items.Take(query.Limit).Select(x => x.WithSignedAttachment(fileService)).ToList(),
             HasMore = items.Count > query.Limit
         };
     }

@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Users;
@@ -22,16 +23,11 @@ public class SuspendUserHandler(
     {
         var adminId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
-        var note = command.Note?.Trim();
+        var note = TextRules.Optional(command.Note, "The note", NoteMaxLength);
 
         if (command.UserId == adminId)
         {
             throw new BadRequestException("You can't suspend yourself.");
-        }
-
-        if (note?.Length > NoteMaxLength)
-        {
-            throw new BadRequestException($"The note must be at most {NoteMaxLength} characters.");
         }
 
         var user = await dbContext.Users

@@ -1,9 +1,11 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudyPlans.AddStudyPlanAttachment;
@@ -13,7 +15,7 @@ public class AddStudyPlanAttachmentHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IStudyPlanLocks studyPlanLocks,
-    IStudyPlanFiles studyPlanFiles
+    IFileService fileService
 ) : ICommandHandler<AddStudyPlanAttachmentCommand, StudyPlanAttachmentResponse>
 {
     public async Task<StudyPlanAttachmentResponse> Handle(AddStudyPlanAttachmentCommand command, CancellationToken cancellationToken)
@@ -37,7 +39,7 @@ public class AddStudyPlanAttachmentHandler(
             throw new BadRequestException($"A topic can have at most {StudyPlanLimits.MaxAttachmentsPerTopic} files.");
         }
 
-        var file = await studyPlanFiles.PlaceAsync(command.FileId, userId, topic.StudyPlan!.MediaStoreId, cancellationToken);
+        var file = await fileService.PlaceAsync(command.FileId, userId, FileBucketKeys.StudyPlanFiles, topic.StudyPlan!.MediaStoreId, cancellationToken);
 
         var now = timeProvider.GetUtcNow();
 
@@ -65,7 +67,7 @@ public class AddStudyPlanAttachmentHandler(
                 FileName = file.OriginalFileName,
                 SizeBytes = file.SizeBytes,
                 StorageKey = file.StorageKey,
-                Url = studyPlanFiles.CreateDownloadUrl(file.StorageKey, file.OriginalFileName)
+                Url = fileService.CreateDownloadUrl(FileBucketKeys.StudyPlanFiles, file.StorageKey, file.OriginalFileName)
             },
             CreatedAt = attachment.CreatedAt
         };
