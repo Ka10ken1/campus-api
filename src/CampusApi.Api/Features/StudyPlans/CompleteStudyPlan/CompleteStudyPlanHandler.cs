@@ -26,7 +26,7 @@ public class CompleteStudyPlanHandler(
 
         EntityNotFoundException.ThrowIfNull(plan, nameof(StudyPlan), command.PlanId);
 
-        StudyPlanRules.EnsureEditable(plan);
+        StudyPlanRules.EnsureNotFinished(plan);
 
         plan.CompletedAt = now;
 

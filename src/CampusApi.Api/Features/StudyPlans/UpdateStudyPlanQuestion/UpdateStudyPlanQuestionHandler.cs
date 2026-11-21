@@ -1,9 +1,12 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
+using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudyPlans.UpdateStudyPlanQuestion;
@@ -13,15 +16,15 @@ public class UpdateStudyPlanQuestionHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IStudyPlanLocks studyPlanLocks,
-    IStudyPlanFiles studyPlanFiles
+    IFileService fileService
 ) : ICommandHandler<UpdateStudyPlanQuestionCommand, StudyPlanQuestionResponse>
 {
     public async Task<StudyPlanQuestionResponse> Handle(UpdateStudyPlanQuestionCommand command, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
 
-        var title = StudyPlanRules.RequiredText(command.Title, "Question", StudyPlanLimits.QuestionTitleMaxLength);
-        var explanation = StudyPlanRules.OptionalText(command.Explanation, "Explanation", StudyPlanLimits.ExplanationMaxLength);
+        var title = TextRules.Required(command.Title, "Question", StudyPlanLimits.QuestionTitleMaxLength);
+        var explanation = TextRules.Optional(command.Explanation, "Explanation", StudyPlanLimits.ExplanationMaxLength);
         var answers = StudyPlanQuestionRules.ValidateAnswers(command.Type, command.Answers);
 
         var question = await dbContext.StudyPlanQuestions
@@ -72,7 +75,7 @@ public class UpdateStudyPlanQuestionHandler(
 
             if (answer.FileId is { } fileId && fileId != current?.FileId)
             {
-                await studyPlanFiles.PlaceAsync(fileId, userId, plan.MediaStoreId, cancellationToken);
+                await fileService.PlaceAsync(fileId, userId, FileBucketKeys.StudyPlanFiles, plan.MediaStoreId, cancellationToken);
 
                 if (current?.FileId is { } previousFileId)
                 {
@@ -103,7 +106,7 @@ public class UpdateStudyPlanQuestionHandler(
             current.OrderIndex = answer.OrderIndex;
         }
 
-        var files = await studyPlanFiles.MarkDeletedAsync(replacedFileIds, cancellationToken);
+        var files = await fileService.MarkDeletedAsync(replacedFileIds, cancellationToken);
 
         question.Title = title;
         question.Explanation = explanation;
@@ -113,7 +116,7 @@ public class UpdateStudyPlanQuestionHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        await studyPlanFiles.DeleteObjectsAsync(files, cancellationToken);
+        await fileService.DeleteObjectsAsync(files, cancellationToken);
 
         var response = await dbContext.StudyPlanQuestions
             .Where(x => x.Id == question.Id)
@@ -162,7 +165,7 @@ public class UpdateStudyPlanQuestionHandler(
         Answers = question.Answers
             .Select(a => a.File is null
                 ? a
-                : a with { File = a.File with { Url = studyPlanFiles.CreateDownloadUrl(a.File.StorageKey, a.File.FileName) } })
+                : a with { File = a.File with { Url = fileService.CreateDownloadUrl(FileBucketKeys.StudyPlanFiles, a.File.StorageKey, a.File.FileName) } })
             .ToList()
     };
 }

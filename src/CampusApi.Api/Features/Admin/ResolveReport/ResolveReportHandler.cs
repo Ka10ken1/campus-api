@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Enums;
@@ -21,16 +22,11 @@ public class ResolveReportHandler(
     {
         var adminId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
-        var note = command.Note?.Trim();
+        var note = TextRules.Optional(command.Note, "The note", NoteMaxLength);
 
         if (command.Resolution is not (UserReportStatus.ActionTaken or UserReportStatus.Dismissed))
         {
             throw new BadRequestException("A report can only be resolved as ActionTaken or Dismissed.");
-        }
-
-        if (note?.Length > NoteMaxLength)
-        {
-            throw new BadRequestException($"The note must be at most {NoteMaxLength} characters.");
         }
 
         var report = await dbContext.UserReports

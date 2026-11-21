@@ -1,9 +1,11 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudyPlans.GetStudyPlan;
@@ -11,7 +13,7 @@ namespace CampusApi.Api.Features.StudyPlans.GetStudyPlan;
 public class GetStudyPlanHandler(
     CampusDbContext dbContext,
     ICurrentUser currentUser,
-    IStudyPlanFiles studyPlanFiles,
+    IFileService fileService,
     IStudyPlanProgressReader progressReader
 ) : IQueryHandler<GetStudyPlanQuery, StudyPlanDetailsResponse>
 {
@@ -86,7 +88,7 @@ public class GetStudyPlanHandler(
                 .Select(t => t with
                 {
                     Attachments = t.Attachments
-                        .Select(a => a with { File = a.File with { Url = studyPlanFiles.CreateDownloadUrl(a.File.StorageKey, a.File.FileName) } })
+                        .Select(a => a with { File = a.File with { Url = fileService.CreateDownloadUrl(FileBucketKeys.StudyPlanFiles, a.File.StorageKey, a.File.FileName) } })
                         .ToList()
                 })
                 .ToList()

@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
@@ -24,12 +25,7 @@ public class RevokeServiceTierGrantHandler(
     {
         var adminUserId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
-        var note = string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim();
-
-        if (note?.Length > NoteMaxLength)
-        {
-            throw new BadRequestException($"The note must be at most {NoteMaxLength} characters.");
-        }
+        var note = TextRules.Optional(command.Note, "The note", NoteMaxLength);
 
         var grant = await dbContext.ServiceTierGrants
             .SingleOrDefaultAsync(x => x.Id == command.GrantId && x.UserId == command.UserId, cancellationToken);

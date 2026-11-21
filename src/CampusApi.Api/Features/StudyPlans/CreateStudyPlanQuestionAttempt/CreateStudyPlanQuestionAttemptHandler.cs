@@ -1,11 +1,14 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
+using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Data.Enums;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudyPlans.CreateStudyPlanQuestionAttempt;
@@ -14,7 +17,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
     CampusDbContext dbContext,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
-    IStudyPlanFiles studyPlanFiles
+    IFileService fileService
 ) : ICommandHandler<CreateStudyPlanQuestionAttemptCommand, StudyPlanQuestionAttemptResponse>
 {
     public async Task<StudyPlanQuestionAttemptResponse> Handle(CreateStudyPlanQuestionAttemptCommand command, CancellationToken cancellationToken)
@@ -34,7 +37,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
 
         var plan = question.StudyPlanTopic!.StudyPlan!;
 
-        StudyPlanRules.EnsureEditable(plan);
+        StudyPlanRules.EnsureNotFinished(plan);
 
         var selectedIds = command.AnswerIds ?? [];
         var choice = StudyPlanQuestionRules.IsChoice(question.Type);
@@ -89,7 +92,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
 
             case StudyPlanQuestionType.Text:
             {
-                responseText = StudyPlanRules.RequiredText(command.ResponseText, "Your answer", StudyPlanLimits.AnswerTextMaxLength);
+                responseText = TextRules.Required(command.ResponseText, "Your answer", StudyPlanLimits.AnswerTextMaxLength);
 
                 var text = responseText;
                 var matches = question.Answers.Any(x => string.Equals(x.Text, text, StringComparison.OrdinalIgnoreCase));
@@ -104,14 +107,14 @@ public class CreateStudyPlanQuestionAttemptHandler(
                 var fileId = command.ResponseFileId ?? throw new BadRequestException("Upload your answer.");
 
                 isCorrect = command.IsCorrect ?? throw new BadRequestException("Mark whether you got it right.");
-                responseFile = await studyPlanFiles.PlaceAsync(fileId, userId, plan.MediaStoreId, cancellationToken);
+                responseFile = await fileService.PlaceAsync(fileId, userId, FileBucketKeys.StudyPlanFiles, plan.MediaStoreId, cancellationToken);
 
                 break;
             }
 
             default:
             {
-                responseUrl = StudyPlanRules.OptionalUrl(command.ResponseUrl, "Your answer") ?? throw new BadRequestException("Add a link as your answer.");
+                responseUrl = TextRules.OptionalUrl(command.ResponseUrl, "Your answer", StudyPlanLimits.UrlMaxLength) ?? throw new BadRequestException("Add a link as your answer.");
                 isCorrect = command.IsCorrect ?? throw new BadRequestException("Mark whether you got it right.");
 
                 break;
@@ -159,7 +162,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
                     FileName = responseFile.OriginalFileName,
                     SizeBytes = responseFile.SizeBytes,
                     StorageKey = responseFile.StorageKey,
-                    Url = studyPlanFiles.CreateDownloadUrl(responseFile.StorageKey, responseFile.OriginalFileName)
+                    Url = fileService.CreateDownloadUrl(FileBucketKeys.StudyPlanFiles, responseFile.StorageKey, responseFile.OriginalFileName)
                 },
             ResponseUrl = attempt.ResponseUrl,
             SelectedAnswerIds = selectedIds,

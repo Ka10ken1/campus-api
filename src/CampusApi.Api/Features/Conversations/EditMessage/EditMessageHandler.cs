@@ -3,9 +3,9 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
+using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.EditMessage;
@@ -15,7 +15,7 @@ public class EditMessageHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IChatNotifier chatNotifier,
-    IFileStorage fileStorage
+    IFileService fileService
 ) : ICommandHandler<EditMessageCommand, MessageResponse>
 {
     public async Task<MessageResponse> Handle(EditMessageCommand command, CancellationToken cancellationToken)
@@ -85,7 +85,7 @@ public class EditMessageHandler(
             })
             .SingleAsync(cancellationToken);
 
-        response = response.WithSignedAttachment(fileStorage);
+        response = response.WithSignedAttachment(fileService);
 
         var participantIds = await dbContext.ConversationParticipants
             .Where(x => x.ConversationId == command.ConversationId)

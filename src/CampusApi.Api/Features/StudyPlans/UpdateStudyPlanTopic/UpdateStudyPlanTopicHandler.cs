@@ -1,9 +1,12 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
+using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudyPlans.UpdateStudyPlanTopic;
@@ -13,7 +16,7 @@ public class UpdateStudyPlanTopicHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IStudyPlanLocks studyPlanLocks,
-    IStudyPlanFiles studyPlanFiles
+    IFileService fileService
 ) : ICommandHandler<UpdateStudyPlanTopicCommand, StudyPlanTopicResponse>
 {
     public async Task<StudyPlanTopicResponse> Handle(UpdateStudyPlanTopicCommand command, CancellationToken cancellationToken)
@@ -21,8 +24,8 @@ public class UpdateStudyPlanTopicHandler(
         var userId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
 
-        var title = StudyPlanRules.RequiredText(command.Title, "Title", StudyPlanLimits.TitleMaxLength);
-        var notes = StudyPlanRules.OptionalText(command.Notes, "Notes", StudyPlanLimits.NotesMaxLength);
+        var title = TextRules.Required(command.Title, "Title", StudyPlanLimits.TitleMaxLength);
+        var notes = TextRules.Optional(command.Notes, "Notes", StudyPlanLimits.NotesMaxLength);
         var (confidence, estimatedMinutes) = StudyPlanRules.ValidateTopic(command.Confidence, command.EstimatedMinutes);
 
         var topic = await dbContext.StudyPlanTopics
@@ -78,7 +81,7 @@ public class UpdateStudyPlanTopicHandler(
         return response with
         {
             Attachments = response.Attachments
-                .Select(a => a with { File = a.File with { Url = studyPlanFiles.CreateDownloadUrl(a.File.StorageKey, a.File.FileName) } })
+                .Select(a => a with { File = a.File with { Url = fileService.CreateDownloadUrl(FileBucketKeys.StudyPlanFiles, a.File.StorageKey, a.File.FileName) } })
                 .ToList()
         };
     }

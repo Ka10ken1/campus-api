@@ -22,6 +22,7 @@ using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Api.Features.Files;
+using CampusApi.Api.Features.Groups;
 using CampusApi.Api.Features.StudyPlans;
 using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
@@ -76,10 +77,10 @@ builder.Services.Configure<UniversityEmailOptions>(builder.Configuration.GetSect
 
 builder.Services.AddFileStorage(builder.Configuration);
 builder.Services.AddHostedService<StorageBucketsInitializer>();
-builder.Services.AddScoped<IStagedFiles, StagedFiles>();
-builder.Services.AddScoped<IStudyPlanFiles, StudyPlanFiles>();
+builder.Services.AddScoped<IFileService, FileService>();
 builder.Services.AddScoped<IStudyPlanProgressReader, StudyPlanProgressReader>();
 builder.Services.AddScoped<IStudyPlanLocks, StudyPlanLocks>();
+builder.Services.AddScoped<IGroupAccess, GroupAccess>();
 builder.Services.AddScoped<IFeatureCounter, ActiveStudyPlansCounter>();
 
 builder.Services.AddScoped<IAuthorizationHandler, AdminAuthorizationHandler>();

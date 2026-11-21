@@ -3,10 +3,10 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
+using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Enums;
-using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.SetMessageReaction;
@@ -17,7 +17,7 @@ public class SetMessageReactionHandler(
     IMessagingPolicy messagingPolicy,
     ICurrentUser currentUser,
     IChatNotifier chatNotifier,
-    IFileStorage fileStorage
+    IFileService fileService
 ) : ICommandHandler<SetMessageReactionCommand, MessageResponse>
 {
     public async Task<MessageResponse> Handle(SetMessageReactionCommand command, CancellationToken cancellationToken)
@@ -110,7 +110,7 @@ public class SetMessageReactionHandler(
             })
             .SingleAsync(cancellationToken);
 
-        response = response.WithSignedAttachment(fileStorage);
+        response = response.WithSignedAttachment(fileService);
 
         var participantIds = await dbContext.ConversationParticipants
             .Where(x => x.ConversationId == command.ConversationId)
