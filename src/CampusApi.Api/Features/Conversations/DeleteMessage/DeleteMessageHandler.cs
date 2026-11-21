@@ -3,11 +3,10 @@ using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
+using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Data.Enums;
-using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.DeleteMessage;
@@ -17,8 +16,7 @@ public class DeleteMessageHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IChatNotifier chatNotifier,
-    IFileStorage fileStorage,
-    ILogger<DeleteMessageHandler> logger
+    IFileService fileService
 ) : ICommandHandler<DeleteMessageCommand, MessageResponse>
 {
     public async Task<MessageResponse> Handle(DeleteMessageCommand command, CancellationToken cancellationToken)
@@ -37,7 +35,7 @@ public class DeleteMessageHandler(
             throw new ForbiddenException("You can only delete your own messages.");
         }
 
-        FileObject? attachment = null;
+        List<FileObject> attachments = [];
 
         if (message.DeletedAt is null)
         {
@@ -48,17 +46,9 @@ public class DeleteMessageHandler(
 
             if (message.AttachmentFileId is { } attachmentFileId)
             {
-                attachment = await dbContext.FileObjects
-                    .Include(x => x.Bucket)
-                    .SingleOrDefaultAsync(x => x.Id == attachmentFileId, cancellationToken);
+                attachments = await fileService.MarkDeletedAsync([attachmentFileId], cancellationToken);
 
                 message.AttachmentFileId = null;
-
-                if (attachment is not null)
-                {
-                    attachment.Status = FileStatus.Deleted;
-                    attachment.DeletedOn = now;
-                }
             }
 
             var reactions = await dbContext.MessageReactions
@@ -70,17 +60,7 @@ public class DeleteMessageHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        if (attachment is not null)
-        {
-            try
-            {
-                await fileStorage.DeleteObjectAsync(attachment.Bucket!.Key, attachment.StorageKey, cancellationToken);
-            }
-            catch (Exception e)
-            {
-                logger.LogWarning(e, "Could not delete the attachment object {StorageKey}.", attachment.StorageKey);
-            }
-        }
+        await fileService.DeleteObjectsAsync(attachments, cancellationToken);
 
         var response = await dbContext.Messages
             .Where(x => x.Id == message.Id)
@@ -118,7 +98,7 @@ public class DeleteMessageHandler(
             })
             .SingleAsync(cancellationToken);
 
-        response = response.WithSignedAttachment(fileStorage);
+        response = response.WithSignedAttachment(fileService);
 
         var participantIds = await dbContext.ConversationParticipants
             .Where(x => x.ConversationId == command.ConversationId)

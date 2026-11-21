@@ -1,6 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
@@ -19,23 +20,8 @@ public class CreateGroupHandler(
     public async Task<Guid> Handle(CreateGroupCommand command, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
-        var name = command.Name?.Trim();
-        var description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim();
-
-        if (string.IsNullOrEmpty(name))
-        {
-            throw new BadRequestException("Group name can't be empty.");
-        }
-
-        if (name.Length > GroupLimits.NameMaxLength)
-        {
-            throw new BadRequestException($"Group name must be at most {GroupLimits.NameMaxLength} characters.");
-        }
-
-        if (description?.Length > GroupLimits.DescriptionMaxLength)
-        {
-            throw new BadRequestException($"Description must be at most {GroupLimits.DescriptionMaxLength} characters.");
-        }
+        var name = TextRules.Required(command.Name, "Group name", GroupLimits.NameMaxLength);
+        var description = TextRules.Optional(command.Description, "Description", GroupLimits.DescriptionMaxLength);
 
         var memberIds = (command.MemberIds ?? []).Where(x => x != userId).Distinct().ToList();
 

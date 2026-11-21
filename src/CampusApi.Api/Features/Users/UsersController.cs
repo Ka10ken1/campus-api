@@ -4,6 +4,7 @@ using CampusApi.Api.Features.Users.DeactivateAccount;
 using CampusApi.Api.Features.Users.DiscoverUsers;
 using CampusApi.Api.Features.Users.DeleteAccount;
 using CampusApi.Api.Features.Users.Dtos;
+using CampusApi.Api.Features.Users.GetDiscoveryMap;
 using CampusApi.Api.Features.Users.GetUserInfo;
 using CampusApi.Api.Features.Users.GetUserProfile;
 using CampusApi.Api.Features.Users.RemoveAvatar;
@@ -86,6 +87,16 @@ public class UsersController(
         var response = await sender.Send(query, cancellationToken);
 
         return Ok(response);
+    }
+
+    [HttpGet("users/map")]
+    public async Task<ActionResult<DiscoveryMapResponse>> GetDiscoveryMap([FromQuery] DiscoveryMapRequest request, CancellationToken cancellationToken)
+    {
+        var map = await sender.Send(
+            new GetDiscoveryMapQuery(request.FieldOfStudyId, request.DegreeLevel, request.Interest, request.Search),
+            cancellationToken);
+
+        return Ok(map);
     }
 
     [HttpGet("users/{id:guid}")]

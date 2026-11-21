@@ -1,9 +1,12 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Messaging;
 using CampusApi.Api.Common.Security;
+using CampusApi.Api.Common.Validation;
+using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudyPlans.CreateStudyPlanQuestion;
@@ -13,15 +16,15 @@ public class CreateStudyPlanQuestionHandler(
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     IStudyPlanLocks studyPlanLocks,
-    IStudyPlanFiles studyPlanFiles
+    IFileService fileService
 ) : ICommandHandler<CreateStudyPlanQuestionCommand, StudyPlanQuestionResponse>
 {
     public async Task<StudyPlanQuestionResponse> Handle(CreateStudyPlanQuestionCommand command, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
 
-        var title = StudyPlanRules.RequiredText(command.Title, "Question", StudyPlanLimits.QuestionTitleMaxLength);
-        var explanation = StudyPlanRules.OptionalText(command.Explanation, "Explanation", StudyPlanLimits.ExplanationMaxLength);
+        var title = TextRules.Required(command.Title, "Question", StudyPlanLimits.QuestionTitleMaxLength);
+        var explanation = TextRules.Optional(command.Explanation, "Explanation", StudyPlanLimits.ExplanationMaxLength);
         var answers = StudyPlanQuestionRules.ValidateAnswers(command.Type, command.Answers);
 
         if (answers.Any(x => x.Id is not null))
@@ -68,7 +71,7 @@ public class CreateStudyPlanQuestionHandler(
         {
             if (answer.FileId is { } fileId)
             {
-                await studyPlanFiles.PlaceAsync(fileId, userId, topic.StudyPlan!.MediaStoreId, cancellationToken);
+                await fileService.PlaceAsync(fileId, userId, FileBucketKeys.StudyPlanFiles, topic.StudyPlan!.MediaStoreId, cancellationToken);
             }
 
             question.Answers.Add(new StudyPlanQuestionAnswer
@@ -135,7 +138,7 @@ public class CreateStudyPlanQuestionHandler(
         Answers = question.Answers
             .Select(a => a.File is null
                 ? a
-                : a with { File = a.File with { Url = studyPlanFiles.CreateDownloadUrl(a.File.StorageKey, a.File.FileName) } })
+                : a with { File = a.File with { Url = fileService.CreateDownloadUrl(FileBucketKeys.StudyPlanFiles, a.File.StorageKey, a.File.FileName) } })
             .ToList()
     };
 }

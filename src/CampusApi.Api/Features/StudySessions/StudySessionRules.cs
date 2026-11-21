@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Validation;
 
 namespace CampusApi.Api.Features.StudySessions;
 
@@ -8,24 +9,8 @@ public static class StudySessionRules
 
     public static ValidatedSession Validate(string? title, string? location, string? onlineUrl, DateTimeOffset startsAt, DateTimeOffset endsAt, DateTimeOffset now)
     {
-        var normalizedTitle = title?.Trim();
-
-        if (string.IsNullOrEmpty(normalizedTitle))
-        {
-            throw new BadRequestException("Title can't be empty.");
-        }
-
-        if (normalizedTitle.Length > StudySessionLimits.TitleMaxLength)
-        {
-            throw new BadRequestException($"Title must be at most {StudySessionLimits.TitleMaxLength} characters.");
-        }
-
-        var normalizedLocation = string.IsNullOrWhiteSpace(location) ? null : location.Trim();
-
-        if (normalizedLocation?.Length > StudySessionLimits.LocationMaxLength)
-        {
-            throw new BadRequestException($"Location must be at most {StudySessionLimits.LocationMaxLength} characters.");
-        }
+        var normalizedTitle = TextRules.Required(title, "Title", StudySessionLimits.TitleMaxLength);
+        var normalizedLocation = TextRules.Optional(location, "Location", StudySessionLimits.LocationMaxLength);
 
         var normalizedUrl = string.IsNullOrWhiteSpace(onlineUrl) ? null : onlineUrl.Trim();
 

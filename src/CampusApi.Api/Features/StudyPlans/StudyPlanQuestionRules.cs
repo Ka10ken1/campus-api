@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data.Enums;
 
@@ -60,12 +61,12 @@ public static class StudyPlanQuestionRules
                     answer.Id,
                     NoText(answer.Text),
                     NoFile(answer.FileId),
-                    StudyPlanRules.OptionalUrl(answer.Url, "The model answer") ?? throw new BadRequestException("The model answer needs a link."),
+                    TextRules.OptionalUrl(answer.Url, "The model answer", StudyPlanLimits.UrlMaxLength) ?? throw new BadRequestException("The model answer needs a link."),
                     true,
                     index),
                 _ => new ValidatedAnswer(
                     answer.Id,
-                    StudyPlanRules.RequiredText(answer.Text, "Answer", StudyPlanLimits.AnswerTextMaxLength),
+                    TextRules.Required(answer.Text, "Answer", StudyPlanLimits.AnswerTextMaxLength),
                     NoFile(answer.FileId),
                     NoUrl(answer.Url),
                     !IsChoice(type) || answer.IsCorrect,

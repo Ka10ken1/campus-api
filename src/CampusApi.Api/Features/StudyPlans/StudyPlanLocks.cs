@@ -28,7 +28,7 @@ public class StudyPlanLocks(
 
     public async Task EnsureEditableAsync(StudyPlan plan, CancellationToken cancellationToken)
     {
-        StudyPlanRules.EnsureEditable(plan);
+        StudyPlanRules.EnsureNotFinished(plan);
 
         var limit = await ActivePlanLimitAsync(plan.OwnerUserId, cancellationToken);
         var locked = await StudyPlanLocking.LockedPlanIdsAsync(dbContext.StudyPlans.Where(x => x.OwnerUserId == plan.OwnerUserId), limit, cancellationToken);

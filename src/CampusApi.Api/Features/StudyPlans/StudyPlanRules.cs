@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Validation;
 using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Data.Enums;
 using CampusApi.Data.StudyPlans;
@@ -34,8 +35,8 @@ public static class StudyPlanRules
             throw new BadRequestException("Choose what kind of plan this is.");
         }
 
-        var normalizedTitle = RequiredText(title, "Title", StudyPlanLimits.TitleMaxLength);
-        var normalizedNotes = OptionalText(notes, "Notes", StudyPlanLimits.NotesMaxLength);
+        var normalizedTitle = TextRules.Required(title, "Title", StudyPlanLimits.TitleMaxLength);
+        var normalizedNotes = TextRules.Optional(notes, "Notes", StudyPlanLimits.NotesMaxLength);
 
         var timeZone = FindTimeZone(timeZoneId);
         var today = StudyPlanSchedule.Today(timeZone, now);
@@ -85,48 +86,6 @@ public static class StudyPlanRules
             reminderTime is { } time ? new TimeOnly(time.Hour, time.Minute) : null);
     }
 
-    public static string RequiredText(string? value, string name, int maxLength)
-    {
-        var normalized = value?.Trim();
-
-        if (string.IsNullOrEmpty(normalized))
-        {
-            throw new BadRequestException($"{name} can't be empty.");
-        }
-
-        if (normalized.Length > maxLength)
-        {
-            throw new BadRequestException($"{name} must be at most {maxLength} characters.");
-        }
-
-        return normalized;
-    }
-
-    public static string? OptionalText(string? value, string name, int maxLength)
-    {
-        var normalized = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-        if (normalized?.Length > maxLength)
-        {
-            throw new BadRequestException($"{name} must be at most {maxLength} characters.");
-        }
-
-        return normalized;
-    }
-
-    public static string? OptionalUrl(string? value, string name)
-    {
-        var normalized = OptionalText(value, name, StudyPlanLimits.UrlMaxLength);
-
-        if (normalized is not null
-            && (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)))
-        {
-            throw new BadRequestException($"{name} must be a web link starting with http:// or https://.");
-        }
-
-        return normalized;
-    }
-
     public static (StudyPlanTopicConfidence? Confidence, int? EstimatedMinutes) ValidateTopic(StudyPlanTopicConfidence? confidence, int? estimatedMinutes)
     {
         if (confidence is { } value && !Enum.IsDefined(value))
@@ -150,7 +109,7 @@ public static class StudyPlanRules
         }
     }
 
-    public static void EnsureEditable(StudyPlan plan)
+    public static void EnsureNotFinished(StudyPlan plan)
     {
         if (plan.CompletedAt is not null || plan.ArchivedAt is not null)
         {

@@ -21,8 +21,7 @@ public class SendMessageHandler(
     IMessagingPolicy messagingPolicy,
     IChatNotifier chatNotifier,
     IPublishEndpoint publishEndpoint,
-    IFileStorage fileStorage,
-    IStagedFiles stagedFiles
+    IFileService fileService
 ) : ICommandHandler<SendMessageCommand, MessageResponse>
 {
     public async Task<MessageResponse> Handle(SendMessageCommand command, CancellationToken cancellationToken)
@@ -77,7 +76,7 @@ public class SendMessageHandler(
 
         if (command.AttachmentFileId is { } attachmentFileId)
         {
-            var file = await stagedFiles.PlaceAsync(
+            var file = await fileService.PlaceAsync(
                 attachmentFileId,
                 userId,
                 FileBucketKeys.ChatFiles,
@@ -130,7 +129,7 @@ public class SendMessageHandler(
             CreatedAt = message.CreatedAt,
             Attachment = attachment,
             ReplyTo = replyTo
-        }.WithSignedAttachment(fileStorage);
+        }.WithSignedAttachment(fileService);
 
         // The sender is included so their other devices update too.
         await chatNotifier.MessageSentAsync([..recipientIds, userId], response);

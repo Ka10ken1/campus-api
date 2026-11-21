@@ -1,4 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
+using CampusApi.Api.Common.Validation;
 
 namespace CampusApi.Api.Features.CalendarEvents;
 
@@ -22,31 +23,9 @@ public static class CalendarEventRules
         bool isAllDay,
         int? reminderMinutesBefore)
     {
-        var normalizedTitle = title?.Trim();
-
-        if (string.IsNullOrEmpty(normalizedTitle))
-        {
-            throw new BadRequestException("Title can't be empty.");
-        }
-
-        if (normalizedTitle.Length > CalendarLimits.TitleMaxLength)
-        {
-            throw new BadRequestException($"Title must be at most {CalendarLimits.TitleMaxLength} characters.");
-        }
-
-        var normalizedNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
-
-        if (normalizedNotes?.Length > CalendarLimits.NotesMaxLength)
-        {
-            throw new BadRequestException($"Notes must be at most {CalendarLimits.NotesMaxLength} characters.");
-        }
-
-        var normalizedLocation = string.IsNullOrWhiteSpace(location) ? null : location.Trim();
-
-        if (normalizedLocation?.Length > CalendarLimits.LocationMaxLength)
-        {
-            throw new BadRequestException($"Location must be at most {CalendarLimits.LocationMaxLength} characters.");
-        }
+        var normalizedTitle = TextRules.Required(title, "Title", CalendarLimits.TitleMaxLength);
+        var normalizedNotes = TextRules.Optional(notes, "Notes", CalendarLimits.NotesMaxLength);
+        var normalizedLocation = TextRules.Optional(location, "Location", CalendarLimits.LocationMaxLength);
 
         var start = startsAt.ToUniversalTime();
         var end = endsAt.ToUniversalTime();
