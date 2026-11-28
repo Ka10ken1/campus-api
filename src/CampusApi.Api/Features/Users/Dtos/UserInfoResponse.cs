@@ -1,4 +1,5 @@
 using CampusApi.Api.Features.Enrollments.Dtos;
+using CampusApi.Api.Features.Policies.Dtos;
 
 namespace CampusApi.Api.Features.Users.Dtos;
 
@@ -16,4 +17,5 @@ public record UserInfoResponse
     public required PrivacySettingsResponse Privacy { get; init; }
     public required bool IsStudent { get; init; }
     public EnrollmentResponse? CurrentEnrollment { get; init; }
+    public List<PolicyResponse> PendingPolicies { get; init; } = [];
 }
