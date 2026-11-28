@@ -49,7 +49,7 @@ public static class DiscoverableStudents
         {
             var pattern = $"%{EscapeLikePattern(search.Trim())}%";
 
-            enrollments = enrollments.Where(x => EF.Functions.ILike(x.User!.DisplayName, pattern));
+            enrollments = enrollments.Where(x => EF.Functions.ILike(x.User!.DisplayName, pattern, @"\"));
         }
 
         return enrollments;
