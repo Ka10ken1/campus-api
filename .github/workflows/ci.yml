@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore CampusApi.slnx
+
+      - name: Build
+        run: dotnet build CampusApi.slnx --configuration Release --no-restore
+
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef --version "10.0.*"
+
+      # Design-time only: the API needs these settings to start, but nothing connects anywhere.
+      - name: Check for model changes without a migration
+        env:
+          ConnectionStrings__Default: Host=localhost;Database=ci;Username=ci;Password=ci
+          Jwt__SigningKey: ci-design-time-signing-key-0123456789abcdefghijklmnop
+          FileStorage__Endpoint: http://localhost:9
+          FileStorage__AccessKeyId: ci
+          FileStorage__SecretAccessKey: ci
+        run: >
+          dotnet ef migrations has-pending-model-changes
+          --no-build
+          --configuration Release
+          --project src/CampusApi.Data
+          --startup-project src/CampusApi.Api
+
+      - name: Unit tests
+        run: dotnet test tests/CampusApi.UnitTests --configuration Release --no-build
+
+      - name: Integration tests
+        run: dotnet test tests/CampusApi.IntegrationTests --configuration Release --no-build

@@ -24,6 +24,7 @@ public class User
     public bool IsDeactivated { get; set; }
     public DateTimeOffset? SuspendedAt { get; set; }
     public DateTimeOffset? DeletedOn { get; set; }
+    public DateTimeOffset? ErasedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = [];

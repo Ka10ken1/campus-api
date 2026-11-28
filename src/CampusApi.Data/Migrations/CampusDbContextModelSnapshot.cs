@@ -22,6 +22,7 @@ namespace CampusApi.Data.Migrations
                 .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
@@ -2136,6 +2137,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("email_verified");
 
+                    b.Property<DateTimeOffset?>("ErasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("erased_at");
+
                     b.PrimitiveCollection<List<string>>("Interests")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -2186,6 +2191,16 @@ namespace CampusApi.Data.Migrations
 
                     b.HasIndex("AvatarFileId")
                         .HasDatabaseName("ix_users_avatar_file_id");
+
+                    b.HasIndex("DeletedOn")
+                        .HasDatabaseName("ix_users_deleted_on")
+                        .HasFilter("deleted_on IS NOT NULL AND erased_at IS NULL");
+
+                    b.HasIndex("DisplayName")
+                        .HasDatabaseName("ix_users_display_name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("DisplayName"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("DisplayName"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("MediaStoreId")
                         .IsUnique()

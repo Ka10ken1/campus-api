@@ -28,6 +28,7 @@ builder.Services.AddScoped<ExpiredRefreshTokensCleanupJob>();
 builder.Services.AddScoped<UnverifiedUniversityEmailsCleanupJob>();
 builder.Services.AddScoped<AbandonedUploadsCleanupJob>();
 builder.Services.AddScoped<FeatureUsageCleanupJob>();
+builder.Services.AddScoped<DeletedAccountsCleanupJob>();
 
 var connectionString = DatabaseConnectionString.Get(builder.Configuration);
 
@@ -73,6 +74,7 @@ recurringJobs.AddOrUpdate<ExpiredRefreshTokensCleanupJob>(ExpiredRefreshTokensCl
 recurringJobs.AddOrUpdate<UnverifiedUniversityEmailsCleanupJob>(UnverifiedUniversityEmailsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3, 15));
 recurringJobs.AddOrUpdate<AbandonedUploadsCleanupJob>(AbandonedUploadsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Hourly(30));
 recurringJobs.AddOrUpdate<FeatureUsageCleanupJob>(FeatureUsageCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(3, 30));
+recurringJobs.AddOrUpdate<DeletedAccountsCleanupJob>(DeletedAccountsCleanupJob.JobId, x => x.RunAsync(CancellationToken.None), Cron.Daily(4));
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
