@@ -6,20 +6,24 @@ using CampusApi.Api.Features.FieldsOfStudy.Dtos;
 using CampusApi.Api.Features.Universities.Dtos;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using NetTopologySuite.Geometries;
 
 namespace CampusApi.Api.Features.Users.DiscoverUsers;
 
 public class DiscoverUsersHandler(
     CampusDbContext dbContext,
-    ICurrentUser currentUser
+    ICurrentUser currentUser,
+    IMemoryCache cache
 ) : IQueryHandler<DiscoverUsersQuery, PagedResponse<UserSummaryResponse>>
 {
     private const int MaxPageSize = 50;
+    private const int MaxRankedUsers = 500;
+
+    private static readonly TimeSpan RankingLifetime = TimeSpan.FromMinutes(10);
 
     private const int FieldOfStudyPoints = 40;
     private const int DegreeLevelPoints = 15;
@@ -35,6 +39,22 @@ public class DiscoverUsersHandler(
     private const int MaxYouTeachPoints = 20;
     private const int SkillSwapPoints = 15;
 
+    private record ViewerProfile(
+        Guid Id,
+        Guid? UniversityId,
+        Guid? FieldOfStudyId,
+        DegreeLevel DegreeLevel,
+        int StartYear,
+        Point? Location,
+        List<string> Interests,
+        List<Guid> TeachSkillIds,
+        List<Guid> LearnSkillIds)
+    {
+        public bool HasEnrollment => UniversityId is not null;
+    }
+
+    private readonly record struct RankedUser(Guid UserId, int Score);
+
     public async Task<PagedResponse<UserSummaryResponse>> Handle(DiscoverUsersQuery query, CancellationToken cancellationToken)
     {
         if (query.Page < 1)
@@ -47,6 +67,36 @@ public class DiscoverUsersHandler(
             throw new BadRequestException($"Page size must be between 1 and {MaxPageSize}.");
         }
 
+        var viewer = await GetViewerAsync(cancellationToken);
+
+        if (query.Scope == DiscoveryScope.Nearby && !viewer.HasEnrollment)
+        {
+            return Empty(query);
+        }
+
+        var ranking = await GetRankingAsync(query, viewer, cancellationToken);
+
+        var page = ranking
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToList();
+
+        if (page.Count == 0)
+        {
+            return Empty(query);
+        }
+
+        return new PagedResponse<UserSummaryResponse>
+        {
+            Items = await GetPageItemsAsync(page, viewer, cancellationToken),
+            Page = query.Page,
+            PageSize = query.PageSize,
+            HasMore = ranking.Count > query.Page * query.PageSize
+        };
+    }
+
+    private async Task<ViewerProfile> GetViewerAsync(CancellationToken cancellationToken)
+    {
         var viewerId = currentUser.UserId;
 
         var viewer = await dbContext.Users
@@ -72,28 +122,56 @@ public class DiscoverUsersHandler(
 
         EntityNotFoundException.ThrowIfNull(viewer, nameof(User), viewerId);
 
-        var hasEnrollment = viewer.Enrollment is not null;
-        var viewerUniversityId = viewer.Enrollment?.UniversityId;
-        var viewerFieldOfStudyId = viewer.Enrollment?.FieldOfStudyId;
-        var viewerDegreeLevel = viewer.Enrollment?.DegreeLevel ?? DegreeLevel.Bachelor;
-        var viewerStartYear = viewer.Enrollment?.StartYear ?? 0;
-        Point? viewerLocation = viewer.Enrollment?.Location;
-        var viewerInterests = viewer.Interests.Select(x => x.ToLowerInvariant()).ToList();
+        return new ViewerProfile(
+            viewerId,
+            viewer.Enrollment?.UniversityId,
+            viewer.Enrollment?.FieldOfStudyId,
+            viewer.Enrollment?.DegreeLevel ?? DegreeLevel.Bachelor,
+            viewer.Enrollment?.StartYear ?? 0,
+            viewer.Enrollment?.Location,
+            viewer.Interests.Select(x => x.ToLowerInvariant()).ToList(),
+            viewer.TeachSkillIds,
+            viewer.LearnSkillIds);
+    }
+
+    // The first page ranks every match once; later pages read that ranking, so paging doesn't rescore everyone.
+    private async Task<List<RankedUser>> GetRankingAsync(DiscoverUsersQuery query, ViewerProfile viewer, CancellationToken cancellationToken)
+    {
+        var key = string.Join('|',
+            "discover",
+            viewer.Id,
+            query.Scope,
+            query.UniversityId,
+            query.FieldOfStudyId,
+            query.DegreeLevel,
+            query.Interest?.Trim().ToLowerInvariant(),
+            query.Search?.Trim().ToLowerInvariant());
+
+        if (query.Page > 1 && cache.TryGetValue(key, out List<RankedUser>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var ranking = await RankAsync(query, viewer, cancellationToken);
+
+        cache.Set(key, ranking, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = RankingLifetime, Size = Math.Max(1, ranking.Count) });
+
+        return ranking;
+    }
+
+    private async Task<List<RankedUser>> RankAsync(DiscoverUsersQuery query, ViewerProfile viewer, CancellationToken cancellationToken)
+    {
+        var hasEnrollment = viewer.HasEnrollment;
+        var viewerUniversityId = viewer.UniversityId;
+        var viewerFieldOfStudyId = viewer.FieldOfStudyId;
+        var viewerDegreeLevel = viewer.DegreeLevel;
+        var viewerStartYear = viewer.StartYear;
+        var viewerLocation = viewer.Location;
+        var viewerInterests = viewer.Interests;
         var viewerTeachIds = viewer.TeachSkillIds;
         var viewerLearnIds = viewer.LearnSkillIds;
 
-        if (query.Scope == DiscoveryScope.Nearby && viewer.Enrollment is null)
-        {
-            return new PagedResponse<UserSummaryResponse>
-            {
-                Items = [],
-                Page = query.Page,
-                PageSize = query.PageSize,
-                HasMore = false
-            };
-        }
-
-        var enrollments = DiscoverableStudents.For(dbContext, viewerId, viewerUniversityId)
+        var enrollments = DiscoverableStudents.For(dbContext, viewer.Id, viewerUniversityId)
             .Matching(query.FieldOfStudyId, query.DegreeLevel, query.Interest, query.Search);
 
         if (query.Scope == DiscoveryScope.Nearby)
@@ -107,14 +185,60 @@ public class DiscoverUsersHandler(
             enrollments = enrollments.Where(x => x.UniversityId == query.UniversityId);
         }
 
-        var rows = await enrollments
+        return await enrollments
+            .Select(x => new
+            {
+                x.UserId,
+                x.User!.CreatedAt,
+                SameUniversity = x.UniversityId == viewerUniversityId,
+                SameFieldOfStudy = hasEnrollment && x.FieldOfStudyId == viewerFieldOfStudyId,
+                SameDegreeLevel = hasEnrollment && x.DegreeLevel == viewerDegreeLevel,
+                SameStartYear = hasEnrollment && x.StartYear == viewerStartYear,
+                SimilarStartYear = hasEnrollment
+                    && (x.StartYear == viewerStartYear + 1 || x.StartYear == viewerStartYear - 1),
+                DistanceMeters = viewerLocation == null
+                    ? (double?)null
+                    : x.University!.Location.Distance(viewerLocation),
+                SharedInterestCount = x.User.Interests.Count(i => viewerInterests.Contains(i.ToLower())),
+                TheyTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Teach && viewerLearnIds.Contains(s.SkillId)),
+                YouTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Learn && viewerTeachIds.Contains(s.SkillId))
+            })
+            .Select(x => new
+            {
+                x.UserId,
+                x.CreatedAt,
+                Score = (x.SameFieldOfStudy ? FieldOfStudyPoints : 0)
+                    + (x.SameDegreeLevel ? DegreeLevelPoints : 0)
+                    + (x.SameStartYear ? SameStartYearPoints : x.SimilarStartYear ? SimilarStartYearPoints : 0)
+                    + (x.SameUniversity ? SameUniversityPoints : 0)
+                    + (!x.SameUniversity && x.DistanceMeters <= DiscoverableStudents.NearbyMeters ? NearbyUniversityPoints : 0)
+                    + Math.Min(x.SharedInterestCount * InterestPoints, MaxInterestPoints)
+                    + Math.Min(x.TheyTeachCount * TheyTeachPoints, MaxTheyTeachPoints)
+                    + Math.Min(x.YouTeachCount * YouTeachPoints, MaxYouTeachPoints)
+                    + (x.TheyTeachCount > 0 && x.YouTeachCount > 0 ? SkillSwapPoints : 0)
+            })
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.CreatedAt)
+            .ThenBy(x => x.UserId)
+            .Take(MaxRankedUsers)
+            .Select(x => new RankedUser(x.UserId, x.Score))
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task<List<UserSummaryResponse>> GetPageItemsAsync(List<RankedUser> page, ViewerProfile viewer, CancellationToken cancellationToken)
+    {
+        var pageUserIds = page.Select(x => x.UserId).ToList();
+        var viewerLocation = viewer.Location;
+
+        // Checked again here, so someone who blocked the viewer or hid their profile since the ranking drops out.
+        var rows = await DiscoverableStudents.For(dbContext, viewer.Id, viewer.UniversityId)
+            .Where(x => pageUserIds.Contains(x.UserId))
             .Select(x => new
             {
                 x.UserId,
                 x.User!.DisplayName,
                 x.User.AvatarUrl,
                 x.User.Interests,
-                x.User.CreatedAt,
                 University = new UniversityResponse
                 {
                     Id = x.UniversityId,
@@ -127,43 +251,16 @@ public class DiscoverUsersHandler(
                 },
                 x.DegreeLevel,
                 x.StartYear,
-                SameUniversity = x.UniversityId == viewerUniversityId,
-                SameFieldOfStudy = hasEnrollment && x.FieldOfStudyId == viewerFieldOfStudyId,
-                SameDegreeLevel = hasEnrollment && x.DegreeLevel == viewerDegreeLevel,
-                SameStartYear = hasEnrollment && x.StartYear == viewerStartYear,
-                SimilarStartYear = hasEnrollment
-                    && (x.StartYear == viewerStartYear + 1 || x.StartYear == viewerStartYear - 1),
                 DistanceMeters = viewerLocation == null
                     ? (double?)null
-                    : x.University.Location.Distance(viewerLocation),
-                SharedInterestCount = x.User.Interests.Count(i => viewerInterests.Contains(i.ToLower())),
-                TheyTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Teach && viewerLearnIds.Contains(s.SkillId)),
-                YouTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Learn && viewerTeachIds.Contains(s.SkillId))
+                    : x.University.Location.Distance(viewerLocation)
             })
-            .Select(x => new
-            {
-                Row = x,
-                Score = (x.SameFieldOfStudy ? FieldOfStudyPoints : 0)
-                    + (x.SameDegreeLevel ? DegreeLevelPoints : 0)
-                    + (x.SameStartYear ? SameStartYearPoints : x.SimilarStartYear ? SimilarStartYearPoints : 0)
-                    + (x.SameUniversity ? SameUniversityPoints : 0)
-                    + (!x.SameUniversity && x.DistanceMeters <= DiscoverableStudents.NearbyMeters ? NearbyUniversityPoints : 0)
-                    + Math.Min(x.SharedInterestCount * InterestPoints, MaxInterestPoints)
-                    + Math.Min(x.TheyTeachCount * TheyTeachPoints, MaxTheyTeachPoints)
-                    + Math.Min(x.YouTeachCount * YouTeachPoints, MaxYouTeachPoints)
-                    + (x.TheyTeachCount > 0 && x.YouTeachCount > 0 ? SkillSwapPoints : 0)
-            })
-            .OrderByDescending(x => x.Score)
-            .ThenByDescending(x => x.Row.CreatedAt)
-            .ThenBy(x => x.Row.UserId)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize + 1)
-            .ToListAsync(cancellationToken);
+            .ToDictionaryAsync(x => x.UserId, cancellationToken);
 
-        var pageRows = rows.Take(query.PageSize).ToList();
-        var pageUserIds = pageRows.Select(x => x.Row.UserId).ToList();
+        var viewerTeachIds = viewer.TeachSkillIds;
+        var viewerLearnIds = viewer.LearnSkillIds;
 
-        var skillMatches = pageUserIds.Count == 0 || (viewerTeachIds.Count == 0 && viewerLearnIds.Count == 0)
+        var skillMatches = viewerTeachIds.Count == 0 && viewerLearnIds.Count == 0
             ? []
             : await dbContext.UserSkills
                 .Where(x => pageUserIds.Contains(x.UserId)
@@ -175,10 +272,11 @@ public class DiscoverUsersHandler(
 
         var skillMatchesByUser = skillMatches.ToLookup(x => x.UserId);
 
-        var items = pageRows
-            .Select(x =>
+        return page
+            .Where(x => rows.ContainsKey(x.UserId))
+            .Select(ranked =>
             {
-                var row = x.Row;
+                var row = rows[ranked.UserId];
                 var reasons = new List<MatchReason>();
 
                 var theyTeach = skillMatchesByUser[row.UserId].Where(m => m.Kind == SkillKind.Teach).Select(m => m.Name).ToList();
@@ -197,26 +295,26 @@ public class DiscoverUsersHandler(
                     reasons.Add(new MatchReason { Code = MatchReasonCode.WantsToLearnFromYou, Value = youTeach[0] });
                 }
 
-                if (row.SameFieldOfStudy)
+                if (viewer.HasEnrollment && row.FieldOfStudy.Id == viewer.FieldOfStudyId)
                 {
                     reasons.Add(new MatchReason { Code = MatchReasonCode.SameFieldOfStudy, Value = row.FieldOfStudy.Name });
                 }
 
-                if (row.SameDegreeLevel)
+                if (viewer.HasEnrollment && row.DegreeLevel == viewer.DegreeLevel)
                 {
                     reasons.Add(new MatchReason { Code = MatchReasonCode.SameDegreeLevel, Value = row.DegreeLevel.ToString() });
                 }
 
-                if (row.SameStartYear)
+                if (viewer.HasEnrollment && row.StartYear == viewer.StartYear)
                 {
                     reasons.Add(new MatchReason { Code = MatchReasonCode.SameStartYear, Value = row.StartYear.ToString() });
                 }
-                else if (row.SimilarStartYear)
+                else if (viewer.HasEnrollment && Math.Abs(row.StartYear - viewer.StartYear) == 1)
                 {
                     reasons.Add(new MatchReason { Code = MatchReasonCode.SimilarStartYear, Value = row.StartYear.ToString() });
                 }
 
-                if (row.SameUniversity)
+                if (row.University.Id == viewer.UniversityId)
                 {
                     reasons.Add(new MatchReason { Code = MatchReasonCode.SameUniversity, Value = row.University.Name });
                 }
@@ -227,9 +325,13 @@ public class DiscoverUsersHandler(
                     reasons.Add(new MatchReason { Code = MatchReasonCode.NearbyUniversity, Value = kilometers.ToString() });
                 }
 
-                if (row.SharedInterestCount > 0)
+                var sharedInterests = row.Interests
+                    .Where(i => viewer.Interests.Contains(i.ToLowerInvariant()))
+                    .ToList();
+
+                if (sharedInterests.Count > 0)
                 {
-                    reasons.Add(new MatchReason { Code = MatchReasonCode.SharedInterests, Value = row.SharedInterestCount.ToString() });
+                    reasons.Add(new MatchReason { Code = MatchReasonCode.SharedInterests, Value = sharedInterests.Count.ToString() });
                 }
 
                 return new UserSummaryResponse
@@ -240,21 +342,19 @@ public class DiscoverUsersHandler(
                     University = row.University,
                     FieldOfStudy = row.FieldOfStudy,
                     DegreeLevel = row.DegreeLevel,
-                    SharedInterests = row.Interests
-                        .Where(i => viewerInterests.Contains(i.ToLowerInvariant()))
-                        .ToList(),
-                    MatchScore = x.Score,
+                    SharedInterests = sharedInterests,
+                    MatchScore = ranked.Score,
                     MatchReasons = reasons
                 };
             })
             .ToList();
-
-        return new PagedResponse<UserSummaryResponse>
-        {
-            Items = items,
-            Page = query.Page,
-            PageSize = query.PageSize,
-            HasMore = rows.Count > query.PageSize
-        };
     }
+
+    private static PagedResponse<UserSummaryResponse> Empty(DiscoverUsersQuery query) => new()
+    {
+        Items = [],
+        Page = query.Page,
+        PageSize = query.PageSize,
+        HasMore = false
+    };
 }

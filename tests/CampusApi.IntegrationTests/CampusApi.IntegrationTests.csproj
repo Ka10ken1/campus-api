@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\CampusApi.Api\CampusApi.Api.csproj" />
     <ProjectReference Include="..\..\src\CampusApi.Data\CampusApi.Data.csproj" />
     <ProjectReference Include="..\..\src\CampusApi.Messaging\CampusApi.Messaging.csproj" />
+    <ProjectReference Include="..\..\src\CampusApi.Worker\CampusApi.Worker.csproj" Aliases="worker" />
   </ItemGroup>
 
 </Project>

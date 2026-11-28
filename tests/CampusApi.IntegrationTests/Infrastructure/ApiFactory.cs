@@ -28,6 +28,8 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IFileStorage>();
             services.AddSingleton<IFileStorage>(Storage);
 
+            services.AddSingleton<IStartupFilter, TestClientAddressStartupFilter>();
+
             services.RemoveAll<IExternalTokenValidator>();
             services.AddScoped<IExternalTokenValidator, FakeExternalTokenValidator>();
         });

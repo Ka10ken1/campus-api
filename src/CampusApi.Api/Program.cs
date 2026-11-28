@@ -59,6 +59,7 @@ var jwtSigningKeys = JwtSigningKeys.Create(jwtOptions, builder.Environment.IsDev
 builder.Services.Configure<JwtOptions>(jwtSection);
 builder.Services.AddSingleton(jwtSigningKeys);
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache(options => options.SizeLimit = 2_000_000);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ITokenService, TokenService>();

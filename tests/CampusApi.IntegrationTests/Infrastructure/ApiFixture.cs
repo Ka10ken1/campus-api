@@ -51,7 +51,15 @@ public class ApiFixture : IAsyncLifetime
         return new TestUser(user.Id, displayName, client, tokens.RefreshToken);
     }
 
-    public HttpClient CreateAnonymousClient() => _factory.CreateClient();
+    public HttpClient CreateAnonymousClient()
+    {
+        var client = _factory.CreateClient();
+        var address = $"10.{Random.Shared.Next(256)}.{Random.Shared.Next(256)}.{Random.Shared.Next(1, 255)}";
+
+        client.DefaultRequestHeaders.Add(TestClientAddressStartupFilter.HeaderName, address);
+
+        return client;
+    }
 
     public FakeFileStorage Storage => _factory.Storage;
 
