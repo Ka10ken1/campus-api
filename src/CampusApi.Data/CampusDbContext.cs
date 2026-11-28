@@ -59,6 +59,7 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("postgis");
+        modelBuilder.HasPostgresExtension("pg_trgm");
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CampusDbContext).Assembly);
 

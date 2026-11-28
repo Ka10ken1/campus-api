@@ -36,11 +36,6 @@ public class DeleteAccountHandler(
             .Where(x => x.UserId == userId)
             .ExecuteUpdateAsync(x => x.SetProperty(e => e.DeletedOn, now), cancellationToken);
 
-        // Without its logins, signing in with the same provider account creates a new user.
-        await dbContext.ExternalLogins
-            .Where(x => x.UserId == userId)
-            .ExecuteDeleteAsync(cancellationToken);
-
         await dbContext.RefreshTokens
             .Where(x => x.UserId == userId && x.RevokedAt == null)
             .ExecuteUpdateAsync(x => x.SetProperty(t => t.RevokedAt, now), cancellationToken);

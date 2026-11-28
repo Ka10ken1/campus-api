@@ -39,6 +39,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasIndex(x => x.MediaStoreId).IsUnique();
 
+        builder.HasIndex(x => x.DeletedOn).HasFilter("deleted_on IS NOT NULL AND erased_at IS NULL");
+
+        builder.HasIndex(x => x.DisplayName).HasMethod("gin").HasOperators("gin_trgm_ops");
+
         builder.HasOne(x => x.AvatarFile)
             .WithMany()
             .HasForeignKey(x => x.AvatarFileId)

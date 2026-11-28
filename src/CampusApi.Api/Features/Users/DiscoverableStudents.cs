@@ -1,6 +1,7 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Users;
 
@@ -46,11 +47,14 @@ public static class DiscoverableStudents
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var normalizedSearch = search.Trim().ToLowerInvariant();
+            var pattern = $"%{EscapeLikePattern(search.Trim())}%";
 
-            enrollments = enrollments.Where(x => x.User!.DisplayName.ToLower().Contains(normalizedSearch));
+            enrollments = enrollments.Where(x => EF.Functions.ILike(x.User!.DisplayName, pattern));
         }
 
         return enrollments;
     }
+
+    private static string EscapeLikePattern(string value) =>
+        value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

@@ -59,20 +59,29 @@ public class ExternalLoginHandler(
         }
         else
         {
-            var suspended = await dbContext.Users
+            var account = await dbContext.Users
                 .IgnoreQueryFilters()
-                .AnyAsync(x => x.Id == login.UserId && x.SuspendedAt != null, cancellationToken);
+                .Where(x => x.Id == login.UserId)
+                .Select(x => new { x.SuspendedAt, x.DeletedOn })
+                .SingleAsync(cancellationToken);
 
-            if (suspended)
+            if (account.SuspendedAt is not null)
             {
                 throw new ForbiddenException("This account has been suspended.");
             }
 
-            // Signing in again reactivates a deactivated account.
-            await dbContext.Users
-                .IgnoreQueryFilters()
-                .Where(x => x.Id == login.UserId && x.IsDeactivated && x.DeletedOn == null)
-                .ExecuteUpdateAsync(x => x.SetProperty(u => u.IsDeactivated, false), cancellationToken);
+            // Signing in again reactivates a deactivated account, or restores a deleted one that hasn't been erased yet.
+            if (account.DeletedOn is { } deletedOn)
+            {
+                await RestoreDeletedAccountAsync(login.UserId, deletedOn, cancellationToken);
+            }
+            else
+            {
+                await dbContext.Users
+                    .IgnoreQueryFilters()
+                    .Where(x => x.Id == login.UserId && x.IsDeactivated)
+                    .ExecuteUpdateAsync(x => x.SetProperty(u => u.IsDeactivated, false), cancellationToken);
+            }
 
             login.LastLoginAt = now;
         }
@@ -80,6 +89,37 @@ public class ExternalLoginHandler(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return await tokenService.CreateTokensAsync(login.UserId, cancellationToken);
+    }
+
+    private async Task RestoreDeletedAccountAsync(Guid userId, DateTimeOffset deletedOn, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Waits on the cleanup job's row lock, so an account is either restored or erased, never both.
+        var restored = await dbContext.Users
+            .IgnoreQueryFilters()
+            .Where(x => x.Id == userId && x.DeletedOn == deletedOn && x.ErasedAt == null)
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(u => u.DeletedOn, (DateTimeOffset?)null)
+                .SetProperty(u => u.IsDeactivated, false), cancellationToken);
+
+        if (restored == 0)
+        {
+            throw new ConflictException("This account has just been deleted. Sign in again to create a new account.");
+        }
+
+        // An address someone else verified during the grace period stays theirs.
+        await dbContext.UniversityEmails
+            .IgnoreQueryFilters()
+            .Where(x => x.UserId == userId
+                && x.DeletedOn == deletedOn
+                && !(x.VerifiedAt != null && dbContext.UniversityEmails.Any(o => o.NormalizedEmail == x.NormalizedEmail
+                    && o.UserId != userId
+                    && o.VerifiedAt != null
+                    && o.DeletedOn == null)))
+            .ExecuteUpdateAsync(x => x.SetProperty(e => e.DeletedOn, (DateTimeOffset?)null), cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static User CreateUser(ExternalIdentity identity, DateTimeOffset now)
