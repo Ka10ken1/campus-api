@@ -1,9 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.StudyPlans.Shared;
 
 namespace CampusApi.Api.Features.StudyPlans.GetStudyPlans;
 

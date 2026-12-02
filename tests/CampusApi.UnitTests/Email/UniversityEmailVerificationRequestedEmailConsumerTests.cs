@@ -1,3 +1,4 @@
+using CampusApi.Worker.Features.UniversityEmails;
 using CampusApi.Messaging.Contracts;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.Email;

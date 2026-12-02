@@ -1,4 +1,4 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 
 namespace CampusApi.Api.Features.Groups.CreateGroup;
 

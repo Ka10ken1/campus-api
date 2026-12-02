@@ -3,7 +3,7 @@ using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Users;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.PushNotifications;
-using CampusApi.Worker.Reminders;
+using CampusApi.Worker.Features.CalendarEvents;
 
 namespace CampusApi.UnitTests.Reminders;
 

@@ -1,8 +1,8 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.ConnectionRequests.GetConnections;
@@ -17,7 +17,7 @@ public class GetConnectionsHandler(
         var userId = currentUser.UserId;
 
         return await dbContext.ConnectionRequests
-            .Where(x => x.Status == ConnectionRequestStatus.Accepted
+            .Where(x => x.Status == ConnectionRequestStatusEnum.Accepted
                         && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
             .OrderByDescending(x => x.RespondedAt)
             .Select(x => new ConnectionResponse

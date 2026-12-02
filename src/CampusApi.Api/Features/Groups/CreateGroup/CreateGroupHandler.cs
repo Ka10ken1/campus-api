@@ -1,12 +1,14 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
+using CampusApi.Data.Enums.Messaging;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Groups.Shared;
 
 namespace CampusApi.Api.Features.Groups.CreateGroup;
 
@@ -36,7 +38,7 @@ public class CreateGroupHandler(
         }
 
         var connectedIds = await dbContext.ConnectionRequests
-            .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
+            .Where(x => x.Status == ConnectionRequestStatusEnum.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
             .Select(x => x.RequesterUserId == userId ? x.ReceiverUserId : x.RequesterUserId)
             .ToListAsync(cancellationToken);
 
@@ -57,7 +59,7 @@ public class CreateGroupHandler(
         var conversation = new Conversation
         {
             Id = Guid.CreateVersion7(now),
-            Type = ConversationType.Group,
+            Type = ConversationTypeEnum.Group,
             MediaStoreId = Guid.NewGuid(),
             Name = name,
             Description = description,
@@ -65,8 +67,8 @@ public class CreateGroupHandler(
             CreatedAt = now,
             Participants =
             [
-                new ConversationParticipant { UserId = userId, Role = ParticipantRole.Owner, JoinedAt = now },
-                ..memberIds.Select(x => new ConversationParticipant { UserId = x, Role = ParticipantRole.Member, JoinedAt = now })
+                new ConversationParticipant { UserId = userId, Role = ParticipantRoleEnum.Owner, JoinedAt = now },
+                ..memberIds.Select(x => new ConversationParticipant { UserId = x, Role = ParticipantRoleEnum.Member, JoinedAt = now })
             ]
         };
 

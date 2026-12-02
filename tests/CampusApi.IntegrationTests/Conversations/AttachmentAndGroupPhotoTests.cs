@@ -1,7 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
+using CampusApi.Data.Enums.Files;
 using CampusApi.IntegrationTests.Infrastructure;
 using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,7 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
         var member = await api.CreateUserAsync("Member");
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = owner.Id, ReceiverUserId = member.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = owner.Id, ReceiverUserId = member.Id, Status = ConnectionRequestStatusEnum.Accepted });
             await db.SaveChangesAsync();
         });
         var group = await Json(await owner.Client.PostAsJsonAsync("/groups", new { name = "Algorithms", memberIds = new[] { member.Id } }));
@@ -41,10 +42,10 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
         return (owner, member, group.GetProperty("id").GetGuid());
     }
 
-    private Task<(string? Bucket, string StorageKey, FileStatus Status)> FileAsync(Guid fileId) =>
+    private Task<(string? Bucket, string StorageKey, FileStatusEnum Status)> FileAsync(Guid fileId) =>
         api.UseDbAsync(db => db.FileObjects
             .Where(x => x.Id == fileId)
-            .Select(x => new ValueTuple<string?, string, FileStatus>(x.Bucket == null ? null : x.Bucket.Key, x.StorageKey, x.Status))
+            .Select(x => new ValueTuple<string?, string, FileStatusEnum>(x.Bucket == null ? null : x.Bucket.Key, x.StorageKey, x.Status))
             .SingleAsync());
 
     private Task<Guid> ConversationStoreAsync(Guid conversationId) =>
@@ -174,7 +175,7 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
         var deleted = await Json(await ana.Client.DeleteAsync($"/conversations/{conversationId}/messages/{messageId}"));
 
         Assert.Equal(JsonValueKind.Null, deleted.GetProperty("attachment").ValueKind);
-        Assert.Equal(FileStatus.Deleted, (await FileAsync(fileId)).Status);
+        Assert.Equal(FileStatusEnum.Deleted, (await FileAsync(fileId)).Status);
         Assert.False(api.Storage.Exists(FileBucketKeys.ChatFiles, key));
     }
 
@@ -266,8 +267,8 @@ public class AttachmentAndGroupPhotoTests(ApiFixture api)
         var response = await owner.Client.DeleteAsync($"/groups/{groupId}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal(FileStatus.Deleted, (await FileAsync(photo)).Status);
-        Assert.Equal(FileStatus.Deleted, (await FileAsync(attachment)).Status);
+        Assert.Equal(FileStatusEnum.Deleted, (await FileAsync(photo)).Status);
+        Assert.Equal(FileStatusEnum.Deleted, (await FileAsync(attachment)).Status);
         Assert.False(api.Storage.Exists(FileBucketKeys.Avatars, photoKey));
         Assert.False(api.Storage.Exists(FileBucketKeys.ChatFiles, attachmentKey));
     }

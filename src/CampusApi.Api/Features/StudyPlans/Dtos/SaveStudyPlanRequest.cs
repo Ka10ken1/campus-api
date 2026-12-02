@@ -1,9 +1,9 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
 
 namespace CampusApi.Api.Features.StudyPlans.Dtos;
 
 public record SaveStudyPlanRequest(
-    StudyPlanKind Kind,
+    StudyPlanKindEnum Kind,
     string? Title,
     string? Notes,
     DateOnly? ExamDate,

@@ -1,12 +1,12 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -76,7 +76,7 @@ public class CreateReportHandler(
             x.ReporterUserId == userId
             && x.ReportedUserId == reportedUserId
             && x.MessageId == command.MessageId
-            && x.Status == UserReportStatus.Open, cancellationToken);
+            && x.Status == UserReportStatusEnum.Open, cancellationToken);
 
         if (alreadyReported)
         {
@@ -94,7 +94,7 @@ public class CreateReportHandler(
             MessageBody = messageBody,
             Reason = command.Reason,
             Details = string.IsNullOrEmpty(details) ? null : details,
-            Status = UserReportStatus.Open,
+            Status = UserReportStatusEnum.Open,
             CreatedAt = now
         });
 

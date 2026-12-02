@@ -150,7 +150,7 @@ public class ConversationTests(ApiFixture api)
         var conversationId = await Start(ana, bea);
         await api.UseDbAsync(db => db.Users
             .Where(x => x.Id == bea.Id)
-            .ExecuteUpdateAsync(x => x.SetProperty(u => u.MessagePermission, CampusApi.Data.Enums.MessagePermission.Nobody)));
+            .ExecuteUpdateAsync(x => x.SetProperty(u => u.MessagePermission, CampusApi.Data.Enums.Users.MessagePermissionEnum.Nobody)));
 
         var response = await ana.Client.PostAsJsonAsync($"/conversations/{conversationId}/messages", new { body = "Hi" });
 
@@ -165,13 +165,13 @@ public class ConversationTests(ApiFixture api)
         var conversationId = await Start(ana, bea);
         await api.UseDbAsync(async db =>
         {
-            await db.Users.Where(x => x.Id == bea.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.MessagePermission, CampusApi.Data.Enums.MessagePermission.Nobody));
+            await db.Users.Where(x => x.Id == bea.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.MessagePermission, CampusApi.Data.Enums.Users.MessagePermissionEnum.Nobody));
             db.ConnectionRequests.Add(new ConnectionRequest
             {
                 Id = Guid.NewGuid(),
                 RequesterUserId = ana.Id,
                 ReceiverUserId = bea.Id,
-                Status = CampusApi.Data.Enums.ConnectionRequestStatus.Accepted
+                Status = CampusApi.Data.Enums.Connections.ConnectionRequestStatusEnum.Accepted
             });
             await db.SaveChangesAsync();
         });

@@ -1,9 +1,10 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Users;
+
 
 namespace CampusApi.Api.Features.Users.Dtos;
 
 public record PrivacySettingsResponse
 {
-    public required ProfileVisibility ProfileVisibility { get; init; }
-    public required MessagePermission MessagePermission { get; init; }
+    public required ProfileVisibilityEnum ProfileVisibility { get; init; }
+    public required MessagePermissionEnum MessagePermission { get; init; }
 }

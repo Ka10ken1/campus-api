@@ -1,9 +1,9 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Files;
 using CampusApi.Storage;
 using CampusApi.UnitTests.Helpers;
-using CampusApi.Worker.Cleanup;
+using CampusApi.Worker.Features.Files;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -26,7 +26,7 @@ public class AbandonedUploadsCleanupJobTests
 
     private AbandonedUploadsCleanupJob Job => new(_dbContext, _fileStorage, new FixedTimeProvider(Now), NullLogger<AbandonedUploadsCleanupJob>.Instance);
 
-    private FileObject AddFile(DateTimeOffset createdOn, FileStatus status = FileStatus.Pending, bool used = false)
+    private FileObject AddFile(DateTimeOffset createdOn, FileStatusEnum status = FileStatusEnum.Pending, bool used = false)
     {
         var id = Guid.NewGuid();
         var file = new FileObject
@@ -40,7 +40,7 @@ public class AbandonedUploadsCleanupJobTests
             SizeBytes = 100,
             Status = status,
             CreatedOn = createdOn,
-            CompletedAt = status == FileStatus.Ready ? createdOn.AddMinutes(1) : null
+            CompletedAt = status == FileStatusEnum.Ready ? createdOn.AddMinutes(1) : null
         };
 
         _dbContext.FileObjects.Add(file);
@@ -50,39 +50,39 @@ public class AbandonedUploadsCleanupJobTests
     }
 
     [Theory]
-    [InlineData(FileStatus.Pending)]
-    [InlineData(FileStatus.Ready)]
-    public async Task Deletes_uploads_left_in_staging_for_over_a_day(FileStatus status)
+    [InlineData(FileStatusEnum.Pending)]
+    [InlineData(FileStatusEnum.Ready)]
+    public async Task Deletes_uploads_left_in_staging_for_over_a_day(FileStatusEnum status)
     {
         var file = AddFile(Now.AddDays(-2), status);
 
         await Job.RunAsync(CancellationToken.None);
 
         await _fileStorage.Received(1).DeleteObjectAsync(FileBucketKeys.Staging, file.StorageKey, Arg.Any<CancellationToken>());
-        Assert.Equal(FileStatus.Deleted, file.Status);
+        Assert.Equal(FileStatusEnum.Deleted, file.Status);
         Assert.Equal(Now, file.DeletedOn);
     }
 
     [Fact]
     public async Task Leaves_recent_uploads_alone()
     {
-        var file = AddFile(Now.AddHours(-2), FileStatus.Ready);
+        var file = AddFile(Now.AddHours(-2), FileStatusEnum.Ready);
 
         await Job.RunAsync(CancellationToken.None);
 
         await _fileStorage.DidNotReceiveWithAnyArgs().DeleteObjectAsync(default!, default!, default);
-        Assert.Equal(FileStatus.Ready, file.Status);
+        Assert.Equal(FileStatusEnum.Ready, file.Status);
     }
 
     [Fact]
     public async Task Leaves_files_that_were_used_alone()
     {
-        var file = AddFile(Now.AddDays(-30), FileStatus.Ready, used: true);
+        var file = AddFile(Now.AddDays(-30), FileStatusEnum.Ready, used: true);
 
         await Job.RunAsync(CancellationToken.None);
 
         await _fileStorage.DidNotReceiveWithAnyArgs().DeleteObjectAsync(default!, default!, default);
-        Assert.Equal(FileStatus.Ready, file.Status);
+        Assert.Equal(FileStatusEnum.Ready, file.Status);
     }
 
     [Fact]
@@ -95,8 +95,8 @@ public class AbandonedUploadsCleanupJobTests
 
         await Job.RunAsync(CancellationToken.None);
 
-        Assert.Equal(FileStatus.Pending, failing.Status);
+        Assert.Equal(FileStatusEnum.Pending, failing.Status);
         Assert.Null(failing.DeletedOn);
-        Assert.Equal(FileStatus.Deleted, other.Status);
+        Assert.Equal(FileStatusEnum.Deleted, other.Status);
     }
 }

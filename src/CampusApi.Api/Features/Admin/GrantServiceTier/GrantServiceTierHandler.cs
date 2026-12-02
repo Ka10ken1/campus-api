@@ -1,5 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.Admin.Dtos;
@@ -8,7 +8,8 @@ using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
+using CampusApi.Data.Enums.ServiceTiers;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Admin.GrantServiceTier;
@@ -52,7 +53,7 @@ public class GrantServiceTierHandler(
             Id = Guid.CreateVersion7(now),
             UserId = command.UserId,
             ServiceTierId = command.ServiceTier,
-            Source = ServiceTierGrantSource.Admin,
+            Source = ServiceTierGrantSourceEnum.Admin,
             StartsAt = now,
             EndsAt = command.EndsAt,
             GrantedByUserId = adminUserId,
@@ -66,7 +67,7 @@ public class GrantServiceTierHandler(
         {
             Id = Guid.CreateVersion7(now),
             AdminUserId = adminUserId,
-            Type = AdminActionType.GrantServiceTier,
+            Type = AdminActionTypeEnum.GrantServiceTier,
             TargetUserId = command.UserId,
             Note = $"{command.ServiceTier} until {(command.EndsAt is { } endsAt ? endsAt.ToString("O") : "no end")}{(note is null ? string.Empty : $": {note}")}",
             CreatedAt = now

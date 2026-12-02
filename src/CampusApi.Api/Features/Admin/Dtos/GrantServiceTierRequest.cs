@@ -1,4 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.ServiceTiers;
+
 
 namespace CampusApi.Api.Features.Admin.Dtos;
 

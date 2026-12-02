@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
+using CampusApi.Data.Enums.Users;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -54,7 +55,7 @@ public class AdminReportTests(ApiFixture api)
         var admin = await api.CreateAdminAsync();
         Assert.Equal(HttpStatusCode.OK, (await admin.Client.GetAsync("/admin/reports")).StatusCode);
 
-        await api.UseDbAsync(db => db.Users.Where(x => x.Id == admin.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.Role, UserRole.User)));
+        await api.UseDbAsync(db => db.Users.Where(x => x.Id == admin.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.Role, UserRoleEnum.User)));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.Client.GetAsync("/admin/reports")).StatusCode);
     }
@@ -143,7 +144,7 @@ public class AdminReportTests(ApiFixture api)
 
         var action = await api.UseDbAsync(db => db.AdminActions.SingleAsync(x => x.ReportId == reportId));
         Assert.Equal(admin.Id, action.AdminUserId);
-        Assert.Equal(AdminActionType.ResolveReport, action.Type);
+        Assert.Equal(AdminActionTypeEnum.ResolveReport, action.Type);
         Assert.Equal(reported.Id, action.TargetUserId);
         Assert.Equal("Warned", action.Note);
     }

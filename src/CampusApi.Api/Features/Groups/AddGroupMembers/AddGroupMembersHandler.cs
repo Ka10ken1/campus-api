@@ -1,12 +1,14 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
+using CampusApi.Data.Enums.Messaging;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Groups.Shared;
 
 namespace CampusApi.Api.Features.Groups.AddGroupMembers;
 
@@ -44,7 +46,7 @@ public class AddGroupMembersHandler(
         }
 
         var connectedIds = await dbContext.ConnectionRequests
-            .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
+            .Where(x => x.Status == ConnectionRequestStatusEnum.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
             .Select(x => x.RequesterUserId == userId ? x.ReceiverUserId : x.RequesterUserId)
             .ToListAsync(cancellationToken);
 
@@ -66,7 +68,7 @@ public class AddGroupMembersHandler(
         {
             ConversationId = command.GroupId,
             UserId = x,
-            Role = ParticipantRole.Member,
+            Role = ParticipantRoleEnum.Member,
             JoinedAt = now
         }));
 

@@ -1,4 +1,4 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Auth;
 using Google.Apis.Auth;
 using Microsoft.Extensions.Options;
 
@@ -6,7 +6,7 @@ namespace CampusApi.Api.Features.Auth.External;
 
 public class GoogleTokenValidator(IOptions<GoogleOptions> options) : IExternalTokenValidator
 {
-    public AuthProvider Provider => AuthProvider.Google;
+    public AuthProviderEnum Provider => AuthProviderEnum.Google;
 
     public async Task<ExternalIdentity?> ValidateAsync(string idToken, CancellationToken cancellationToken)
     {

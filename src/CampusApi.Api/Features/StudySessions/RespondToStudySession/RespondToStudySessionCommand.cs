@@ -1,7 +1,7 @@
-using CampusApi.Api.Common.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Api.Common.Cqrs;
+using CampusApi.Data.Enums.Calendar;
 using MediatR;
 
 namespace CampusApi.Api.Features.StudySessions.RespondToStudySession;
 
-public record RespondToStudySessionCommand(Guid SessionId, RsvpStatus Status) : ICommand<Unit>;
+public record RespondToStudySessionCommand(Guid SessionId, RsvpStatusEnum Status) : ICommand<Unit>;

@@ -1,10 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,7 +52,7 @@ public class UnsuspendUserHandler(
         {
             Id = Guid.CreateVersion7(now),
             AdminUserId = adminId,
-            Type = AdminActionType.UnsuspendUser,
+            Type = AdminActionTypeEnum.UnsuspendUser,
             TargetUserId = command.UserId,
             CreatedAt = now
         });

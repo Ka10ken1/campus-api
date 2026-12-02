@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Files;
 
 namespace CampusApi.Data.Entities.Files;
 
@@ -20,7 +20,7 @@ public class FileObject
     public long SizeBytes { get; set; }
     public int? Width { get; set; }
     public int? Height { get; set; }
-    public FileStatus Status { get; set; }
+    public FileStatusEnum Status { get; set; }
     public DateTimeOffset CreatedOn { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
     public DateTimeOffset? DeletedOn { get; set; }

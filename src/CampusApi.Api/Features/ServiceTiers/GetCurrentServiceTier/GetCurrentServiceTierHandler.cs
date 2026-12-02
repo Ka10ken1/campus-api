@@ -1,9 +1,9 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
-using CampusApi.Api.Common.ServiceTiers;
+using CampusApi.Api.Features.ServiceTiers.Limits;
 using CampusApi.Api.Features.ServiceTiers.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.ServiceTiers;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.ServiceTiers.GetCurrentServiceTier;
@@ -48,14 +48,14 @@ public class GetCurrentServiceTierHandler(
             long? used = null;
             DateTimeOffset? resetsAt = null;
 
-            if (limit.Kind == FeatureKind.Quota)
+            if (limit.Kind == FeatureKindEnum.Quota)
             {
                 var usage = await serviceTierLimits.GetQuotaUsageAsync(userId, limit, cancellationToken);
 
                 used = usage.Used;
                 resetsAt = usage.ResetsAt;
             }
-            else if (limit.Kind == FeatureKind.MaxCount)
+            else if (limit.Kind == FeatureKindEnum.MaxCount)
             {
                 used = await serviceTierLimits.CountAsync(userId, limit.Feature, cancellationToken);
             }

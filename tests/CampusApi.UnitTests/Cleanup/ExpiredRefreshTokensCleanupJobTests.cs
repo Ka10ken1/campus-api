@@ -1,7 +1,7 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.Auth;
 using CampusApi.UnitTests.Helpers;
-using CampusApi.Worker.Cleanup;
+using CampusApi.Worker.Features.Auth;
 
 namespace CampusApi.UnitTests.Cleanup;
 

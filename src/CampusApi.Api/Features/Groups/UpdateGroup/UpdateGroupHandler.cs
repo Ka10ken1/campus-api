@@ -1,9 +1,10 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using MediatR;
+using CampusApi.Api.Features.Groups.Shared;
 
 namespace CampusApi.Api.Features.Groups.UpdateGroup;
 

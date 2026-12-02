@@ -3,11 +3,11 @@ using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 using CampusApi.Messaging.Contracts;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.PushNotifications;
-using CampusApi.Worker.PushNotifications.Consumers;
+using CampusApi.Worker.Features.Conversations;
 
 namespace CampusApi.UnitTests.PushNotifications;
 
@@ -29,7 +29,7 @@ public class MessageSentPushConsumerTests
         _dbContext.Conversations.Add(new Conversation
         {
             Id = _conversationId,
-            Type = groupName is null ? ConversationType.Direct : ConversationType.Group,
+            Type = groupName is null ? ConversationTypeEnum.Direct : ConversationTypeEnum.Group,
             Name = groupName
         });
         _dbContext.Messages.Add(new Message { Id = messageId, ConversationId = _conversationId, SenderUserId = _senderId, Body = body });

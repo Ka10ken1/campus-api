@@ -1,13 +1,14 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Features.CalendarEvents;
 using CampusApi.Api.Common.Extensions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Calendar;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.CalendarEvents.Shared;
+using CampusApi.Api.Features.StudySessions.Shared;
 
 namespace CampusApi.Api.Features.StudySessions.RespondToStudySession;
 
@@ -21,7 +22,7 @@ public class RespondToStudySessionHandler(
 
     public async Task<Unit> Handle(RespondToStudySessionCommand command, CancellationToken cancellationToken)
     {
-        if (!Enum.IsDefined(command.Status) || command.Status == RsvpStatus.Invited)
+        if (!Enum.IsDefined(command.Status) || command.Status == RsvpStatusEnum.Invited)
         {
             throw new BadRequestException("Invalid response.");
         }
@@ -78,7 +79,7 @@ public class RespondToStudySessionHandler(
         var linked = await dbContext.CalendarEvents
             .SingleOrDefaultAsync(x => x.OwnerUserId == userId && x.StudySessionId == session.Id, cancellationToken);
 
-        if (command.Status == RsvpStatus.Declined)
+        if (command.Status == RsvpStatusEnum.Declined)
         {
             if (linked is not null)
             {

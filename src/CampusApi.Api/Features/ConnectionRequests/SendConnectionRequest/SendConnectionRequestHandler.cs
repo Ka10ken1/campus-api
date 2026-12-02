@@ -1,13 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -60,29 +60,29 @@ public class SendConnectionRequestHandler(
         var incoming = existing.FirstOrDefault(x => x.RequesterUserId == receiverId);
         var outgoing = existing.FirstOrDefault(x => x.RequesterUserId == userId);
 
-        if (incoming?.Status == ConnectionRequestStatus.Accepted || outgoing?.Status == ConnectionRequestStatus.Accepted)
+        if (incoming?.Status == ConnectionRequestStatusEnum.Accepted || outgoing?.Status == ConnectionRequestStatusEnum.Accepted)
         {
             throw new ConflictException("You are already connected with this user.");
         }
 
-        if (incoming?.Status == ConnectionRequestStatus.Pending)
+        if (incoming?.Status == ConnectionRequestStatusEnum.Pending)
         {
             throw new ConflictException("This user has already sent you a connection request.");
         }
 
         if (outgoing is not null)
         {
-            if (outgoing.Status == ConnectionRequestStatus.Pending)
+            if (outgoing.Status == ConnectionRequestStatusEnum.Pending)
             {
                 throw new ConflictException("A connection request to this user is already pending.");
             }
 
-            if (outgoing.Status == ConnectionRequestStatus.Declined && outgoing.RespondedAt + ResendCooldown > now)
+            if (outgoing.Status == ConnectionRequestStatusEnum.Declined && outgoing.RespondedAt + ResendCooldown > now)
             {
                 throw new ConflictException("You can't send another request to this user yet.");
             }
 
-            outgoing.Status = ConnectionRequestStatus.Pending;
+            outgoing.Status = ConnectionRequestStatusEnum.Pending;
             outgoing.CreatedAt = now;
             outgoing.RespondedAt = null;
 
@@ -99,7 +99,7 @@ public class SendConnectionRequestHandler(
             Id = Guid.NewGuid(),
             RequesterUserId = userId,
             ReceiverUserId = receiverId,
-            Status = ConnectionRequestStatus.Pending,
+            Status = ConnectionRequestStatusEnum.Pending,
             CreatedAt = now
         };
 

@@ -1,4 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
+
 
 namespace CampusApi.Data.Entities.StudyPlans;
 
@@ -9,7 +10,7 @@ public class StudyPlanQuestion
     public Guid StudyPlanTopicId { get; set; }
     public StudyPlanTopic? StudyPlanTopic { get; set; }
 
-    public StudyPlanQuestionType Type { get; set; }
+    public StudyPlanQuestionTypeEnum Type { get; set; }
 
     public required string Title { get; set; }
     public string? Explanation { get; set; }

@@ -1,5 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Enrollments.Dtos;
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
@@ -8,7 +8,7 @@ using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Users.GetUserInfo;
@@ -33,8 +33,8 @@ public class GetUserInfoHandler(
                 AvatarUrl = x.AvatarUrl,
                 Bio = x.Bio,
                 Interests = x.Interests,
-                CanTeach = x.Skills.Where(s => s.Kind == SkillKind.Teach).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
-                WantsToLearn = x.Skills.Where(s => s.Kind == SkillKind.Learn).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
+                CanTeach = x.Skills.Where(s => s.Kind == SkillKindEnum.Teach).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
+                WantsToLearn = x.Skills.Where(s => s.Kind == SkillKindEnum.Learn).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
                 Privacy = new PrivacySettingsResponse
                 {
                     ProfileVisibility = x.ProfileVisibility,

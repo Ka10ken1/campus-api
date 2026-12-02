@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,7 +30,7 @@ public class ReminderTests(ApiFixture api)
     {
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = host.Id, ReceiverUserId = friend.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = host.Id, ReceiverUserId = friend.Id, Status = ConnectionRequestStatusEnum.Accepted });
             await db.SaveChangesAsync();
         });
 

@@ -1,6 +1,7 @@
 using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Entities.Universities;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.ServiceTiers;
+using CampusApi.Data.Enums.Universities;
 using NetTopologySuite.Geometries;
 
 namespace CampusApi.IntegrationTests.Infrastructure;
@@ -78,7 +79,7 @@ public static class Seed
             UniversityId = university.Id,
             UniversityEmailId = universityEmail.Id,
             FieldOfStudyId = fieldOfStudy.Id,
-            DegreeLevel = DegreeLevel.Bachelor,
+            DegreeLevel = DegreeLevelEnum.Bachelor,
             StartYear = 2024
         };
 
@@ -100,7 +101,7 @@ public static class Seed
                 Id = Guid.NewGuid(),
                 UserId = user.Id,
                 ServiceTierId = ServiceTierEnum.Pro,
-                Source = ServiceTierGrantSource.Admin,
+                Source = ServiceTierGrantSourceEnum.Admin,
                 StartsAt = DateTimeOffset.UtcNow.AddMinutes(-1),
                 EndsAt = endsAt,
                 CreatedAt = DateTimeOffset.UtcNow

@@ -1,3 +1,5 @@
+using CampusApi.Api.Features.ServiceTiers.Limits;
+
 namespace CampusApi.Api.Common.Indexes;
 
 public class IndexProvider(ServiceTierIndex serviceTiers)

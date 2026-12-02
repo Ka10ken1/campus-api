@@ -1,5 +1,5 @@
 using CampusApi.Api.Common.Paging;
-using CampusApi.Api.Common.ServiceTiers;
+using CampusApi.Api.Features.ServiceTiers.Limits;
 using CampusApi.Api.Features.Users.DeactivateAccount;
 using CampusApi.Api.Features.Users.DiscoverUsers;
 using CampusApi.Api.Features.Users.DeleteAccount;
@@ -11,10 +11,10 @@ using CampusApi.Api.Features.Users.RemoveAvatar;
 using CampusApi.Api.Features.Users.SetAvatar;
 using CampusApi.Api.Features.Users.UpdatePrivacySettings;
 using CampusApi.Api.Features.Users.UpdateProfile;
-using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.Api.Features.Users;
 

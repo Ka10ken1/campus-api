@@ -1,10 +1,10 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.PushNotifications;
-using CampusApi.Worker.Reminders;
+using CampusApi.Worker.Features.StudyPlans;
 
 namespace CampusApi.UnitTests.Reminders;
 
@@ -35,10 +35,10 @@ public class StudyPlanReminderJobTests
             Id = Guid.NewGuid(),
             OwnerUserId = ownerId ?? _ownerId,
             MediaStoreId = Guid.NewGuid(),
-            Kind = examDate is null ? StudyPlanKind.SelfPaced : StudyPlanKind.Exam,
+            Kind = examDate is null ? StudyPlanKindEnum.SelfPaced : StudyPlanKindEnum.Exam,
             Title = "Linear Algebra final",
             ExamDate = examDate,
-            StudyWeekdays = StudyWeekdays.Monday | StudyWeekdays.Wednesday | StudyWeekdays.Friday,
+            StudyWeekdays = StudyWeekdaysEnum.Monday | StudyWeekdaysEnum.Wednesday | StudyWeekdaysEnum.Friday,
             MinutesPerDay = 60,
             TimeZoneId = "UTC",
             ReminderTime = new TimeOnly(19, 0),

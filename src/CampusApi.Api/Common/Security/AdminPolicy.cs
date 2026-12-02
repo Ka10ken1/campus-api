@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -25,7 +25,7 @@ public class AdminAuthorizationHandler(CampusDbContext dbContext) : Authorizatio
             return;
         }
 
-        var isAdmin = await dbContext.Users.AnyAsync(x => x.Id == userId && x.Role == UserRole.Admin);
+        var isAdmin = await dbContext.Users.AnyAsync(x => x.Id == userId && x.Role == UserRoleEnum.Admin);
 
         if (isAdmin)
         {

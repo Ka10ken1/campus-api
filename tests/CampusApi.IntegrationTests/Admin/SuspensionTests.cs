@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -133,7 +133,7 @@ public class SuspensionTests(ApiFixture api)
 
         var action = await api.UseDbAsync(db => db.AdminActions.SingleAsync(x => x.TargetUserId == user.Id));
         Assert.Equal(admin.Id, action.AdminUserId);
-        Assert.Equal(AdminActionType.SuspendUser, action.Type);
+        Assert.Equal(AdminActionTypeEnum.SuspendUser, action.Type);
         Assert.Equal("Repeated harassment", action.Note);
     }
 
@@ -213,7 +213,7 @@ public class SuspensionTests(ApiFixture api)
 
         await admin.Client.PostAsync($"/admin/users/{user.Id}/unsuspend", null);
 
-        Assert.Equal(1, await api.UseDbAsync(db => db.AdminActions.CountAsync(x => x.TargetUserId == user.Id && x.Type == AdminActionType.UnsuspendUser)));
+        Assert.Equal(1, await api.UseDbAsync(db => db.AdminActions.CountAsync(x => x.TargetUserId == user.Id && x.Type == AdminActionTypeEnum.UnsuspendUser)));
     }
 
     [Fact]

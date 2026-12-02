@@ -1,9 +1,9 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,12 +24,12 @@ public class DeclineConnectionRequestHandler(
 
         EntityNotFoundException.ThrowIfNull(request, nameof(ConnectionRequest), command.RequestId);
 
-        if (request.Status != ConnectionRequestStatus.Pending)
+        if (request.Status != ConnectionRequestStatusEnum.Pending)
         {
             throw new ConflictException("This connection request is no longer pending.");
         }
 
-        request.Status = ConnectionRequestStatus.Declined;
+        request.Status = ConnectionRequestStatusEnum.Declined;
         request.RespondedAt = timeProvider.GetUtcNow();
 
         await dbContext.SaveChangesAsync(cancellationToken);

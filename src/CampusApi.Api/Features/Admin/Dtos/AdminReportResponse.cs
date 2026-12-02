@@ -1,4 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
+
 
 namespace CampusApi.Api.Features.Admin.Dtos;
 
@@ -10,9 +11,9 @@ public record AdminReportResponse
     public required bool ReportedUserSuspended { get; init; }
     public Guid? MessageId { get; init; }
     public string? MessageBody { get; init; }
-    public required UserReportReason Reason { get; init; }
+    public required UserReportReasonEnum Reason { get; init; }
     public string? Details { get; init; }
-    public required UserReportStatus Status { get; init; }
+    public required UserReportStatusEnum Status { get; init; }
     public required DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset? ReviewedAt { get; init; }
     public string? ReviewedBy { get; init; }

@@ -1,10 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Groups.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Groups.GetGroup;
@@ -22,7 +22,7 @@ public class GetGroupHandler(
             .IgnoreQueryFilters()
             .Where(x => x.ConversationId == query.GroupId
                 && x.UserId == userId
-                && x.Conversation!.Type == ConversationType.Group)
+                && x.Conversation!.Type == ConversationTypeEnum.Group)
             .Select(x => new GroupResponse
             {
                 Id = x.ConversationId,

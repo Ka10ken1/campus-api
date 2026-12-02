@@ -1,5 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Paging;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
@@ -7,10 +7,12 @@ using CampusApi.Api.Features.Universities.Dtos;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Universities;
+using CampusApi.Data.Enums.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using NetTopologySuite.Geometries;
+using CampusApi.Api.Features.Users.Shared;
 
 namespace CampusApi.Api.Features.Users.DiscoverUsers;
 
@@ -43,7 +45,7 @@ public class DiscoverUsersHandler(
         Guid Id,
         Guid? UniversityId,
         Guid? FieldOfStudyId,
-        DegreeLevel DegreeLevel,
+        DegreeLevelEnum DegreeLevel,
         int StartYear,
         Point? Location,
         List<string> Interests,
@@ -104,8 +106,8 @@ public class DiscoverUsersHandler(
             .Select(x => new
             {
                 x.Interests,
-                TeachSkillIds = x.Skills.Where(s => s.Kind == SkillKind.Teach).Select(s => s.SkillId).ToList(),
-                LearnSkillIds = x.Skills.Where(s => s.Kind == SkillKind.Learn).Select(s => s.SkillId).ToList(),
+                TeachSkillIds = x.Skills.Where(s => s.Kind == SkillKindEnum.Teach).Select(s => s.SkillId).ToList(),
+                LearnSkillIds = x.Skills.Where(s => s.Kind == SkillKindEnum.Learn).Select(s => s.SkillId).ToList(),
                 Enrollment = x.Enrollments
                     .Where(e => e.EndedAt == null)
                     .Select(e => new
@@ -126,7 +128,7 @@ public class DiscoverUsersHandler(
             viewerId,
             viewer.Enrollment?.UniversityId,
             viewer.Enrollment?.FieldOfStudyId,
-            viewer.Enrollment?.DegreeLevel ?? DegreeLevel.Bachelor,
+            viewer.Enrollment?.DegreeLevel ?? DegreeLevelEnum.Bachelor,
             viewer.Enrollment?.StartYear ?? 0,
             viewer.Enrollment?.Location,
             viewer.Interests.Select(x => x.ToLowerInvariant()).ToList(),
@@ -200,8 +202,8 @@ public class DiscoverUsersHandler(
                     ? (double?)null
                     : x.University!.Location.Distance(viewerLocation),
                 SharedInterestCount = x.User.Interests.Count(i => viewerInterests.Contains(i.ToLower())),
-                TheyTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Teach && viewerLearnIds.Contains(s.SkillId)),
-                YouTeachCount = x.User.Skills.Count(s => s.Kind == SkillKind.Learn && viewerTeachIds.Contains(s.SkillId))
+                TheyTeachCount = x.User.Skills.Count(s => s.Kind == SkillKindEnum.Teach && viewerLearnIds.Contains(s.SkillId)),
+                YouTeachCount = x.User.Skills.Count(s => s.Kind == SkillKindEnum.Learn && viewerTeachIds.Contains(s.SkillId))
             })
             .Select(x => new
             {
@@ -264,8 +266,8 @@ public class DiscoverUsersHandler(
             ? []
             : await dbContext.UserSkills
                 .Where(x => pageUserIds.Contains(x.UserId)
-                    && ((x.Kind == SkillKind.Teach && viewerLearnIds.Contains(x.SkillId))
-                        || (x.Kind == SkillKind.Learn && viewerTeachIds.Contains(x.SkillId))))
+                    && ((x.Kind == SkillKindEnum.Teach && viewerLearnIds.Contains(x.SkillId))
+                        || (x.Kind == SkillKindEnum.Learn && viewerTeachIds.Contains(x.SkillId))))
                 .OrderBy(x => x.Skill!.Name)
                 .Select(x => new { x.UserId, x.Kind, x.Skill!.Name })
                 .ToListAsync(cancellationToken);
@@ -279,8 +281,8 @@ public class DiscoverUsersHandler(
                 var row = rows[ranked.UserId];
                 var reasons = new List<MatchReason>();
 
-                var theyTeach = skillMatchesByUser[row.UserId].Where(m => m.Kind == SkillKind.Teach).Select(m => m.Name).ToList();
-                var youTeach = skillMatchesByUser[row.UserId].Where(m => m.Kind == SkillKind.Learn).Select(m => m.Name).ToList();
+                var theyTeach = skillMatchesByUser[row.UserId].Where(m => m.Kind == SkillKindEnum.Teach).Select(m => m.Name).ToList();
+                var youTeach = skillMatchesByUser[row.UserId].Where(m => m.Kind == SkillKindEnum.Learn).Select(m => m.Name).ToList();
 
                 if (theyTeach.Count > 0 && youTeach.Count > 0)
                 {

@@ -1,12 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Indexes;
 using CampusApi.Api.Features.Admin.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.ServiceTiers;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
+using CampusApi.Data.Enums.ServiceTiers;
 using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,7 @@ public class UpdateServiceTierLimitHandler(
 
         EntityNotFoundException.ThrowIfNull(limit, nameof(ServiceTierLimit), $"{command.ServiceTier}/{command.Feature}");
 
-        if (limit.Feature!.Kind == FeatureKind.Toggle && command.Limit is not null)
+        if (limit.Feature!.Kind == FeatureKindEnum.Toggle && command.Limit is not null)
         {
             throw new BadRequestException("This feature is on or off; it doesn't take a limit.");
         }
@@ -53,7 +54,7 @@ public class UpdateServiceTierLimitHandler(
         {
             Id = Guid.CreateVersion7(now),
             AdminUserId = adminUserId,
-            Type = AdminActionType.UpdateServiceTierLimit,
+            Type = AdminActionTypeEnum.UpdateServiceTierLimit,
             Note = note,
             CreatedAt = now
         });

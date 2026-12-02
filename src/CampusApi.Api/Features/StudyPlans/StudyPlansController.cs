@@ -1,4 +1,4 @@
-using CampusApi.Api.Common.ServiceTiers;
+using CampusApi.Api.Features.ServiceTiers.Limits;
 using CampusApi.Api.Features.StudyPlans.ArchiveStudyPlan;
 using CampusApi.Api.Features.StudyPlans.CompleteStudyPlan;
 using CampusApi.Api.Features.StudyPlans.CreateStudyPlan;
@@ -8,10 +8,10 @@ using CampusApi.Api.Features.StudyPlans.GetStudyPlan;
 using CampusApi.Api.Features.StudyPlans.GetStudyPlans;
 using CampusApi.Api.Features.StudyPlans.RestoreStudyPlan;
 using CampusApi.Api.Features.StudyPlans.UpdateStudyPlan;
-using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.Api.Features.StudyPlans;
 
