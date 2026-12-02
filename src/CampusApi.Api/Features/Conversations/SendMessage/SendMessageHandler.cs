@@ -1,16 +1,17 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
-using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 using CampusApi.Messaging.Contracts;
 using CampusApi.Storage;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Conversations.Shared;
+using CampusApi.Api.Features.Files.Shared;
 
 namespace CampusApi.Api.Features.Conversations.SendMessage;
 
@@ -41,7 +42,7 @@ public class SendMessageHandler(
             .Select(x => x.UserId)
             .ToListAsync(cancellationToken);
 
-        if (participant.Conversation!.Type == ConversationType.Direct
+        if (participant.Conversation!.Type == ConversationTypeEnum.Direct
             && recipientIds is [var recipientId]
             && !await messagingPolicy.CanMessageAsync(userId, recipientId, cancellationToken))
         {

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Entities.Moderation;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,9 +33,9 @@ public class ReportTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var report = Assert.Single(await ReportsBy(reporter));
         Assert.Equal(reported.Id, report.ReportedUserId);
-        Assert.Equal(UserReportReason.Harassment, report.Reason);
+        Assert.Equal(UserReportReasonEnum.Harassment, report.Reason);
         Assert.Equal("Keeps messaging me", report.Details);
-        Assert.Equal(UserReportStatus.Open, report.Status);
+        Assert.Equal(UserReportStatusEnum.Open, report.Status);
         Assert.Null(report.MessageId);
     }
 

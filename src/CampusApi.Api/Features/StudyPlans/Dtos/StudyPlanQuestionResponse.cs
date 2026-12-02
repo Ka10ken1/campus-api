@@ -1,4 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
+
 
 namespace CampusApi.Api.Features.StudyPlans.Dtos;
 
@@ -6,7 +7,7 @@ public record StudyPlanQuestionResponse
 {
     public required Guid Id { get; init; }
     public required Guid TopicId { get; init; }
-    public required StudyPlanQuestionType Type { get; init; }
+    public required StudyPlanQuestionTypeEnum Type { get; init; }
     public required string Title { get; init; }
     public string? Explanation { get; init; }
     public required int OrderIndex { get; init; }

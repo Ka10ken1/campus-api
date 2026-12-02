@@ -4,10 +4,13 @@ using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Entities.Auth;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Auth;
+using CampusApi.Data.Enums.Connections;
+using CampusApi.Data.Enums.Files;
+using CampusApi.Data.Enums.Messaging;
 using CampusApi.IntegrationTests.Infrastructure;
 using CampusApi.Storage;
-using worker::CampusApi.Worker.Cleanup;
+using worker::CampusApi.Worker.Features.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -35,7 +38,7 @@ public class AccountDeletionTests(ApiFixture api)
 
         await api.UseDbAsync(async db =>
         {
-            db.ExternalLogins.Add(new ExternalLogin { Id = Guid.NewGuid(), UserId = user.Id, Provider = AuthProvider.Google, Subject = subject });
+            db.ExternalLogins.Add(new ExternalLogin { Id = Guid.NewGuid(), UserId = user.Id, Provider = AuthProviderEnum.Google, Subject = subject });
             await db.SaveChangesAsync();
         });
 
@@ -46,7 +49,7 @@ public class AccountDeletionTests(ApiFixture api)
     {
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = first.Id, ReceiverUserId = second.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = first.Id, ReceiverUserId = second.Id, Status = ConnectionRequestStatusEnum.Accepted });
             await db.SaveChangesAsync();
         });
     }
@@ -169,7 +172,7 @@ public class AccountDeletionTests(ApiFixture api)
             Assert.NotNull(message.DeletedAt);
             Assert.Null(message.AttachmentFileId);
 
-            Assert.Equal(FileStatus.Deleted, await db.FileObjects.Where(x => x.Id == fileId).Select(x => x.Status).SingleAsync());
+            Assert.Equal(FileStatusEnum.Deleted, await db.FileObjects.Where(x => x.Id == fileId).Select(x => x.Status).SingleAsync());
             Assert.True(await db.ConversationParticipants.AnyAsync(x => x.ConversationId == conversationId && x.UserId == friend.Id));
         });
         Assert.False(api.Storage.Exists(FileBucketKeys.ChatFiles, file.StorageKey));
@@ -211,8 +214,8 @@ public class AccountDeletionTests(ApiFixture api)
             .Select(x => new { x.UserId, x.Role })
             .ToListAsync());
         Assert.DoesNotContain(members, x => x.UserId == owner.Id);
-        Assert.Equal(ParticipantRole.Owner, members.Single(x => x.UserId == first.Id).Role);
-        Assert.Equal(ParticipantRole.Member, members.Single(x => x.UserId == second.Id).Role);
+        Assert.Equal(ParticipantRoleEnum.Owner, members.Single(x => x.UserId == first.Id).Role);
+        Assert.Equal(ParticipantRoleEnum.Member, members.Single(x => x.UserId == second.Id).Role);
     }
 
     [Fact]

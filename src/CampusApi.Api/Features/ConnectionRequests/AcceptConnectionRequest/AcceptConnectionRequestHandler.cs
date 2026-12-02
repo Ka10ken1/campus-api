@@ -1,11 +1,11 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using CampusApi.Messaging.Contracts;
 using MassTransit;
 using MediatR;
@@ -30,12 +30,12 @@ public class AcceptConnectionRequestHandler(
 
         EntityNotFoundException.ThrowIfNull(request, nameof(ConnectionRequest), command.RequestId);
 
-        if (request.Status != ConnectionRequestStatus.Pending)
+        if (request.Status != ConnectionRequestStatusEnum.Pending)
         {
             throw new ConflictException("This connection request is no longer pending.");
         }
 
-        request.Status = ConnectionRequestStatus.Accepted;
+        request.Status = ConnectionRequestStatusEnum.Accepted;
         request.RespondedAt = timeProvider.GetUtcNow();
 
         await publishEndpoint.Publish(new ConnectionRequestAcceptedMessage

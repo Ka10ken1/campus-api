@@ -1,5 +1,5 @@
-using CampusApi.Api.Common.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Api.Common.Cqrs;
+using CampusApi.Data.Enums.Moderation;
 using MediatR;
 
 namespace CampusApi.Api.Features.Reports.CreateReport;
@@ -7,5 +7,5 @@ namespace CampusApi.Api.Features.Reports.CreateReport;
 public record CreateReportCommand(
     Guid? UserId,
     Guid? MessageId,
-    UserReportReason Reason,
+    UserReportReasonEnum Reason,
     string? Details) : ICommand<Unit>;

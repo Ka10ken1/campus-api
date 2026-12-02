@@ -1,4 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Users;
+
 
 namespace CampusApi.Data.Entities.Users;
 
@@ -10,5 +11,5 @@ public class UserSkill
     public Guid SkillId { get; set; }
     public Skill? Skill { get; set; }
 
-    public SkillKind Kind { get; set; }
+    public SkillKindEnum Kind { get; set; }
 }

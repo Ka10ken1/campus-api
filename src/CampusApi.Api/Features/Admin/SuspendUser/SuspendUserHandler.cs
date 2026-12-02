@@ -1,11 +1,12 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
+using CampusApi.Data.Enums.Users;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,7 +39,7 @@ public class SuspendUserHandler(
 
         EntityNotFoundException.ThrowIfNull(user, nameof(User), command.UserId);
 
-        if (user.Role == UserRole.Admin)
+        if (user.Role == UserRoleEnum.Admin)
         {
             throw new ForbiddenException("Admins can't be suspended.");
         }
@@ -65,7 +66,7 @@ public class SuspendUserHandler(
         {
             Id = Guid.CreateVersion7(now),
             AdminUserId = adminId,
-            Type = AdminActionType.SuspendUser,
+            Type = AdminActionTypeEnum.SuspendUser,
             TargetUserId = command.UserId,
             Note = string.IsNullOrEmpty(note) ? null : note,
             CreatedAt = now

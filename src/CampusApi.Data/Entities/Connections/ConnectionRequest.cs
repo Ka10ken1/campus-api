@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 
 namespace CampusApi.Data.Entities.Connections;
 
@@ -13,7 +13,7 @@ public class ConnectionRequest
     public Guid ReceiverUserId { get; set; }
     public User? ReceiverUser { get; set; }
 
-    public ConnectionRequestStatus Status { get; set; }
+    public ConnectionRequestStatusEnum Status { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? RespondedAt { get; set; }

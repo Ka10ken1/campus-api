@@ -10,10 +10,10 @@ using CampusApi.Api.Features.Admin.ResolveReport;
 using CampusApi.Api.Features.Admin.SuspendUser;
 using CampusApi.Api.Features.Admin.UnsuspendUser;
 using CampusApi.Api.Features.Admin.UpdateServiceTierLimit;
-using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.Api.Features.Admin;
 

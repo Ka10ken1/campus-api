@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Universities;
 
 namespace CampusApi.Data.Entities.Universities;
 
@@ -19,7 +19,7 @@ public class Enrollment
     public Guid FieldOfStudyId { get; set; }
     public FieldOfStudy? FieldOfStudy { get; set; }
 
-    public DegreeLevel DegreeLevel { get; set; }
+    public DegreeLevelEnum DegreeLevel { get; set; }
 
     public int StartYear { get; set; }
     public int? ExpectedGraduationYear { get; set; }

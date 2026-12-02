@@ -1,8 +1,8 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.ServiceTiers;
-using CampusApi.Data.Enums;
 using CampusApi.UnitTests.Helpers;
-using CampusApi.Worker.Cleanup;
+using CampusApi.Worker.Features.ServiceTiers;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.UnitTests.Cleanup;
 

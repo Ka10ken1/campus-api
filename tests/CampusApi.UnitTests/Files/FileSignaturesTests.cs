@@ -1,4 +1,4 @@
-using CampusApi.Api.Features.Files;
+using CampusApi.Api.Features.Files.Shared;
 
 namespace CampusApi.UnitTests.Files;
 

@@ -1,7 +1,7 @@
-using CampusApi.Api.Features.StudyPlans;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data.Entities.StudyPlans;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
+using CampusApi.Api.Features.StudyPlans.Shared;
 
 namespace CampusApi.UnitTests.StudyPlans;
 
@@ -12,25 +12,25 @@ public class StudyPlanProgressTests
     private static StudyPlan Plan(DateOnly? examDate = null) => new()
     {
         Title = "Plan",
-        Kind = examDate is null ? StudyPlanKind.SelfPaced : StudyPlanKind.Exam,
+        Kind = examDate is null ? StudyPlanKindEnum.SelfPaced : StudyPlanKindEnum.Exam,
         ExamDate = examDate,
-        StudyWeekdays = StudyWeekdays.Monday | StudyWeekdays.Wednesday | StudyWeekdays.Friday,
+        StudyWeekdays = StudyWeekdaysEnum.Monday | StudyWeekdaysEnum.Wednesday | StudyWeekdaysEnum.Friday,
         MinutesPerDay = 60,
         TimeZoneId = "UTC",
         CreatedAt = new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero)
     };
 
-    private static StudyPlanProgress.Topic Topic(string title, int order, StudyPlanTopicConfidence confidence, int? estimate = 60, DateOnly? lastStudiedOn = null) =>
+    private static StudyPlanProgress.Topic Topic(string title, int order, StudyPlanTopicConfidenceEnum confidence, int? estimate = 60, DateOnly? lastStudiedOn = null) =>
         new(Guid.NewGuid(), title, order, confidence, estimate, lastStudiedOn);
 
     private static StudyPlanProgress.Entry Entry(int day, int minutes) => new(new DateOnly(2026, 11, day), minutes);
 
     [Theory]
-    [InlineData(StudyPlanTopicConfidence.NotStarted, null, 60)]
-    [InlineData(StudyPlanTopicConfidence.Shaky, 100, 60)]
-    [InlineData(StudyPlanTopicConfidence.Okay, 60, 20)]
-    [InlineData(StudyPlanTopicConfidence.Confident, 600, 0)]
-    public void Work_left_on_a_topic_shrinks_with_confidence(StudyPlanTopicConfidence confidence, int? estimate, int expected)
+    [InlineData(StudyPlanTopicConfidenceEnum.NotStarted, null, 60)]
+    [InlineData(StudyPlanTopicConfidenceEnum.Shaky, 100, 60)]
+    [InlineData(StudyPlanTopicConfidenceEnum.Okay, 60, 20)]
+    [InlineData(StudyPlanTopicConfidenceEnum.Confident, 600, 0)]
+    public void Work_left_on_a_topic_shrinks_with_confidence(StudyPlanTopicConfidenceEnum confidence, int? estimate, int expected)
     {
         Assert.Equal(expected, StudyPlanProgress.Need(Topic("T", 0, confidence, estimate)));
     }
@@ -38,7 +38,7 @@ public class StudyPlanProgressTests
     [Fact]
     public void An_exam_plan_is_behind_by_the_study_days_it_has_not_logged_since_it_started()
     {
-        var topics = new[] { Topic("A", 0, StudyPlanTopicConfidence.NotStarted) };
+        var topics = new[] { Topic("A", 0, StudyPlanTopicConfidenceEnum.NotStarted) };
 
         var result = StudyPlanProgress.Calculate(Plan(new DateOnly(2026, 12, 20)), topics, [Entry(2, 120), Entry(9, 120), Entry(13, 60)], Wednesday);
 
@@ -50,7 +50,7 @@ public class StudyPlanProgressTests
     [Fact]
     public void A_self_paced_plan_is_only_measured_against_this_week()
     {
-        var result = StudyPlanProgress.Calculate(Plan(), [Topic("A", 0, StudyPlanTopicConfidence.NotStarted)], [], Wednesday);
+        var result = StudyPlanProgress.Calculate(Plan(), [Topic("A", 0, StudyPlanTopicConfidenceEnum.NotStarted)], [], Wednesday);
 
         Assert.Equal(1, result.Progress.DaysBehind);
         Assert.Null(result.Progress.DaysLeft);
@@ -61,7 +61,7 @@ public class StudyPlanProgressTests
     [Fact]
     public void Studying_today_counts_toward_catching_up()
     {
-        var result = StudyPlanProgress.Calculate(Plan(), [Topic("A", 0, StudyPlanTopicConfidence.NotStarted)], [Entry(18, 60)], Wednesday);
+        var result = StudyPlanProgress.Calculate(Plan(), [Topic("A", 0, StudyPlanTopicConfidenceEnum.NotStarted)], [Entry(18, 60)], Wednesday);
 
         Assert.Equal(0, result.Progress.DaysBehind);
         Assert.Equal(StudyPlanScheduleStatus.OnTrack, result.Progress.Status);
@@ -74,9 +74,9 @@ public class StudyPlanProgressTests
     {
         var topics = new[]
         {
-            Topic("A", 0, StudyPlanTopicConfidence.NotStarted, 100),
-            Topic("B", 1, StudyPlanTopicConfidence.NotStarted, 100),
-            Topic("C", 2, StudyPlanTopicConfidence.NotStarted, 100)
+            Topic("A", 0, StudyPlanTopicConfidenceEnum.NotStarted, 100),
+            Topic("B", 1, StudyPlanTopicConfidenceEnum.NotStarted, 100),
+            Topic("C", 2, StudyPlanTopicConfidenceEnum.NotStarted, 100)
         };
 
         var result = StudyPlanProgress.Calculate(Plan(new DateOnly(2026, 11, 23)), topics, [], Wednesday);
@@ -94,9 +94,9 @@ public class StudyPlanProgressTests
     {
         var topics = new[]
         {
-            Topic("Done", 0, StudyPlanTopicConfidence.Confident),
-            Topic("First", 1, StudyPlanTopicConfidence.Okay, 60),
-            Topic("Second", 2, StudyPlanTopicConfidence.NotStarted, 90)
+            Topic("Done", 0, StudyPlanTopicConfidenceEnum.Confident),
+            Topic("First", 1, StudyPlanTopicConfidenceEnum.Okay, 60),
+            Topic("Second", 2, StudyPlanTopicConfidenceEnum.NotStarted, 90)
         };
 
         var result = StudyPlanProgress.Calculate(Plan(new DateOnly(2026, 12, 20)), topics, [], Wednesday);
@@ -111,9 +111,9 @@ public class StudyPlanProgressTests
     {
         var topics = new[]
         {
-            Topic("New", 0, StudyPlanTopicConfidence.NotStarted, 30),
-            Topic("Okay", 1, StudyPlanTopicConfidence.Okay, 60),
-            Topic("Shaky", 2, StudyPlanTopicConfidence.Shaky, 50)
+            Topic("New", 0, StudyPlanTopicConfidenceEnum.NotStarted, 30),
+            Topic("Okay", 1, StudyPlanTopicConfidenceEnum.Okay, 60),
+            Topic("Shaky", 2, StudyPlanTopicConfidenceEnum.Shaky, 50)
         };
 
         var result = StudyPlanProgress.Calculate(Plan(new DateOnly(2026, 11, 25)), topics, [], Wednesday);
@@ -128,8 +128,8 @@ public class StudyPlanProgressTests
     {
         var topics = new[]
         {
-            Topic("Recent", 0, StudyPlanTopicConfidence.Confident, lastStudiedOn: new DateOnly(2026, 11, 16)),
-            Topic("Old", 1, StudyPlanTopicConfidence.Confident, lastStudiedOn: new DateOnly(2026, 11, 2))
+            Topic("Recent", 0, StudyPlanTopicConfidenceEnum.Confident, lastStudiedOn: new DateOnly(2026, 11, 16)),
+            Topic("Old", 1, StudyPlanTopicConfidenceEnum.Confident, lastStudiedOn: new DateOnly(2026, 11, 2))
         };
 
         var result = StudyPlanProgress.Calculate(Plan(), topics, [], Wednesday);
@@ -144,7 +144,7 @@ public class StudyPlanProgressTests
     {
         var tuesday = Wednesday.AddDays(-1);
 
-        var result = StudyPlanProgress.Calculate(Plan(), [Topic("A", 0, StudyPlanTopicConfidence.NotStarted)], [], tuesday);
+        var result = StudyPlanProgress.Calculate(Plan(), [Topic("A", 0, StudyPlanTopicConfidenceEnum.NotStarted)], [], tuesday);
 
         Assert.False(result.Progress.IsStudyDay);
         Assert.Empty(result.Today.Topics);
@@ -163,7 +163,7 @@ public class StudyPlanProgressTests
     [Fact]
     public void After_the_exam_nothing_is_planned()
     {
-        var result = StudyPlanProgress.Calculate(Plan(new DateOnly(2026, 11, 18)), [Topic("A", 0, StudyPlanTopicConfidence.Shaky)], [], Wednesday);
+        var result = StudyPlanProgress.Calculate(Plan(new DateOnly(2026, 11, 18)), [Topic("A", 0, StudyPlanTopicConfidenceEnum.Shaky)], [], Wednesday);
 
         Assert.Equal(StudyPlanScheduleStatus.ExamPassed, result.Progress.Status);
         Assert.Equal(0, result.Progress.DaysLeft);
@@ -176,7 +176,7 @@ public class StudyPlanProgressTests
         var plan = Plan();
         plan.ArchivedAt = Wednesday;
 
-        var result = StudyPlanProgress.Calculate(plan, [Topic("A", 0, StudyPlanTopicConfidence.NotStarted)], [], Wednesday);
+        var result = StudyPlanProgress.Calculate(plan, [Topic("A", 0, StudyPlanTopicConfidenceEnum.NotStarted)], [], Wednesday);
 
         Assert.Equal(0, result.Progress.DaysBehind);
         Assert.Empty(result.Today.Topics);

@@ -1,9 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.CalendarEvents.Dtos;
 using CampusApi.Data;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.CalendarEvents.Shared;
 
 namespace CampusApi.Api.Features.CalendarEvents.GetCalendarEvents;
 

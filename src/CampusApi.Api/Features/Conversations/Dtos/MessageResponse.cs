@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 
 namespace CampusApi.Api.Features.Conversations.Dtos;
 
@@ -42,6 +42,6 @@ public record MessageAttachmentResponse
 
 public record MessageReactionResponse
 {
-    public required MessageReactionType Reaction { get; init; }
+    public required MessageReactionTypeEnum Reaction { get; init; }
     public required Guid UserId { get; init; }
 }

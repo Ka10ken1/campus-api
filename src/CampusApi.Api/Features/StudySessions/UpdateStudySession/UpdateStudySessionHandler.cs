@@ -1,11 +1,12 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Features.CalendarEvents;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.CalendarEvents.Shared;
+using CampusApi.Api.Features.StudySessions.Shared;
 
 namespace CampusApi.Api.Features.StudySessions.UpdateStudySession;
 

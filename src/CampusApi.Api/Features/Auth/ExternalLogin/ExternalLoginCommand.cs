@@ -1,7 +1,7 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Features.Auth.Tokens;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Auth;
 
 namespace CampusApi.Api.Features.Auth.ExternalLogin;
 
-public record ExternalLoginCommand(AuthProvider Provider, string IdToken) : ICommand<AuthTokens>;
+public record ExternalLoginCommand(AuthProviderEnum Provider, string IdToken) : ICommand<AuthTokens>;

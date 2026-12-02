@@ -1,12 +1,12 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Conversations.Shared;
 
 namespace CampusApi.Api.Features.Conversations.StartConversation;
 

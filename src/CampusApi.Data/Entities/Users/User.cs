@@ -2,7 +2,7 @@ using CampusApi.Data.Entities.Auth;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Universities;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Users;
 
 namespace CampusApi.Data.Entities.Users;
 
@@ -18,9 +18,9 @@ public class User
     public FileObject? AvatarFile { get; set; }
     public string? Bio { get; set; }
     public List<string> Interests { get; set; } = [];
-    public ProfileVisibility ProfileVisibility { get; set; }
-    public MessagePermission MessagePermission { get; set; }
-    public UserRole Role { get; set; }
+    public ProfileVisibilityEnum ProfileVisibility { get; set; }
+    public MessagePermissionEnum MessagePermission { get; set; }
+    public UserRoleEnum Role { get; set; }
     public bool IsDeactivated { get; set; }
     public DateTimeOffset? SuspendedAt { get; set; }
     public DateTimeOffset? DeletedOn { get; set; }

@@ -1,13 +1,14 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Api.Features.Conversations.Realtime;
-using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Conversations.Shared;
+using CampusApi.Api.Features.Files.Shared;
 
 namespace CampusApi.Api.Features.Conversations.DeleteMessage;
 

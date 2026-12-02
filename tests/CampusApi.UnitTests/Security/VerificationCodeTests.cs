@@ -1,4 +1,4 @@
-using CampusApi.Api.Common.Security;
+using CampusApi.Api.Features.UniversityEmails.Shared;
 
 namespace CampusApi.UnitTests.Security;
 

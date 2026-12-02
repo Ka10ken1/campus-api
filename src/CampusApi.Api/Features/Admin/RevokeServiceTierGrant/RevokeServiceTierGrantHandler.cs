@@ -1,12 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.ServiceTiers;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
+using CampusApi.Data.Enums.ServiceTiers;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,7 +33,7 @@ public class RevokeServiceTierGrantHandler(
 
         EntityNotFoundException.ThrowIfNull(grant, nameof(ServiceTierGrant), command.GrantId);
 
-        if (grant.Source != ServiceTierGrantSource.Admin)
+        if (grant.Source != ServiceTierGrantSourceEnum.Admin)
         {
             throw new ConflictException("This grant comes from a subscription and can't be revoked here.");
         }
@@ -54,7 +55,7 @@ public class RevokeServiceTierGrantHandler(
         {
             Id = Guid.CreateVersion7(now),
             AdminUserId = adminUserId,
-            Type = AdminActionType.RevokeServiceTier,
+            Type = AdminActionTypeEnum.RevokeServiceTier,
             TargetUserId = command.UserId,
             Note = $"{grant.ServiceTierId} grant {grant.Id}{(note is null ? string.Empty : $": {note}")}",
             CreatedAt = now

@@ -1,11 +1,11 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Features.Users.Dtos;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Universities;
 
 namespace CampusApi.Api.Features.Users.GetDiscoveryMap;
 
 public record GetDiscoveryMapQuery(
     Guid? FieldOfStudyId,
-    DegreeLevel? DegreeLevel,
+    DegreeLevelEnum? DegreeLevel,
     string? Interest,
     string? Search) : IQuery<DiscoveryMapResponse>;

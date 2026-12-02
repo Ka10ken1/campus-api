@@ -1,5 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Features.CalendarEvents;
+using CampusApi.Api.Features.CalendarEvents.Shared;
 
 namespace CampusApi.UnitTests.CalendarEvents;
 

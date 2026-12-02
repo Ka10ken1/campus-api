@@ -1,11 +1,10 @@
 using System.Text.RegularExpressions;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Notifications;
-using CampusApi.Data.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 

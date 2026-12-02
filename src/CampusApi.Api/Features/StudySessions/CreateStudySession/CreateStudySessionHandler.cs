@@ -1,17 +1,20 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Features.CalendarEvents;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
-using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Api.Features.StudySessions.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Calendar;
+using CampusApi.Data.Enums.Connections;
+using CampusApi.Data.Enums.Messaging;
 using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.CalendarEvents.Shared;
+using CampusApi.Api.Features.Conversations.Shared;
+using CampusApi.Api.Features.StudySessions.Shared;
 
 namespace CampusApi.Api.Features.StudySessions.CreateStudySession;
 
@@ -44,7 +47,7 @@ public class CreateStudySessionHandler(
 
         EntityNotFoundException.ThrowIfNull(participant, nameof(Conversation), command.ConversationId);
 
-        if (participant.Conversation!.Type == ConversationType.Direct)
+        if (participant.Conversation!.Type == ConversationTypeEnum.Direct)
         {
             var recipientIds = await dbContext.ConversationParticipants
                 .Where(x => x.ConversationId == command.ConversationId && x.UserId != userId)
@@ -69,7 +72,7 @@ public class CreateStudySessionHandler(
         if (inviteeIds.Count > 0)
         {
             var connectedIds = await dbContext.ConnectionRequests
-                .Where(x => x.Status == ConnectionRequestStatus.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
+                .Where(x => x.Status == ConnectionRequestStatusEnum.Accepted && (x.RequesterUserId == userId || x.ReceiverUserId == userId))
                 .Select(x => x.RequesterUserId == userId ? x.ReceiverUserId : x.RequesterUserId)
                 .ToListAsync(cancellationToken);
 
@@ -103,8 +106,8 @@ public class CreateStudySessionHandler(
             CreatedAt = now,
             Participants =
             [
-                new StudySessionParticipant { UserId = userId, Status = RsvpStatus.Going, RespondedAt = now },
-                ..inviteeIds.Select(x => new StudySessionParticipant { UserId = x, Status = RsvpStatus.Invited, RespondedAt = now })
+                new StudySessionParticipant { UserId = userId, Status = RsvpStatusEnum.Going, RespondedAt = now },
+                ..inviteeIds.Select(x => new StudySessionParticipant { UserId = x, Status = RsvpStatusEnum.Invited, RespondedAt = now })
             ],
             CalendarEvents =
             [

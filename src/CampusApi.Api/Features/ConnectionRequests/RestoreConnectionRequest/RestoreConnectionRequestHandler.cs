@@ -1,9 +1,9 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,7 +23,7 @@ public class RestoreConnectionRequestHandler(
 
         EntityNotFoundException.ThrowIfNull(request, nameof(ConnectionRequest), command.RequestId);
 
-        if (request.Status != ConnectionRequestStatus.Declined)
+        if (request.Status != ConnectionRequestStatusEnum.Declined)
         {
             throw new ConflictException("This connection request wasn't declined.");
         }
@@ -38,7 +38,7 @@ public class RestoreConnectionRequestHandler(
             throw new ForbiddenException("You can't respond to this connection request.");
         }
 
-        request.Status = ConnectionRequestStatus.Pending;
+        request.Status = ConnectionRequestStatusEnum.Pending;
         request.RespondedAt = null;
 
         await dbContext.SaveChangesAsync(cancellationToken);

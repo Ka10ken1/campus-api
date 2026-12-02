@@ -1,11 +1,11 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
 
 namespace CampusApi.Api.Features.StudyPlans.Dtos;
 
 public record StudyPlanResponse
 {
     public required Guid Id { get; init; }
-    public required StudyPlanKind Kind { get; init; }
+    public required StudyPlanKindEnum Kind { get; init; }
     public required string Title { get; init; }
     public string? Notes { get; init; }
     public DateOnly? ExamDate { get; init; }

@@ -1,4 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
+
 
 namespace CampusApi.Data.Entities.StudyPlans;
 
@@ -14,7 +15,7 @@ public class StudyPlanTopic
 
     public int OrderIndex { get; set; }
 
-    public StudyPlanTopicConfidence Confidence { get; set; }
+    public StudyPlanTopicConfidenceEnum Confidence { get; set; }
     public int? EstimatedMinutes { get; set; }
 
     public DateOnly? LastStudiedOn { get; set; }

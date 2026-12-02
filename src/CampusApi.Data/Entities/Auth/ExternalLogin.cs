@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Auth;
 
 namespace CampusApi.Data.Entities.Auth;
 
@@ -10,7 +10,7 @@ public class ExternalLogin
     public Guid UserId { get; set; }
     public User? User { get; set; }
 
-    public AuthProvider Provider { get; set; }
+    public AuthProviderEnum Provider { get; set; }
 
     public required string Subject { get; set; }
 

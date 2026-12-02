@@ -1,11 +1,12 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
+
 
 namespace CampusApi.Api.Features.Conversations.Dtos;
 
 public record ConversationResponse
 {
     public required Guid Id { get; init; }
-    public required ConversationType Type { get; init; }
+    public required ConversationTypeEnum Type { get; init; }
     public string? Name { get; init; }
     public string? Description { get; init; }
     public string? PhotoUrl { get; init; }

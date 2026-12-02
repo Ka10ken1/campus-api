@@ -1,12 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Files.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Files;
 using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Files.Shared;
 
 namespace CampusApi.Api.Features.Files.CompleteFileUpload;
 
@@ -27,12 +28,12 @@ public class CompleteFileUploadHandler(
 
         EntityNotFoundException.ThrowIfNull(file, nameof(FileObject), command.FileId);
 
-        if (file.Status == FileStatus.Ready)
+        if (file.Status == FileStatusEnum.Ready)
         {
             return ToResponse(file);
         }
 
-        if (file.Status != FileStatus.Pending)
+        if (file.Status != FileStatusEnum.Pending)
         {
             throw new ConflictException("This upload is no longer available.");
         }
@@ -57,7 +58,7 @@ public class CompleteFileUploadHandler(
             || head is null
             || !FileSignatures.Matches(file.ContentType, head))
         {
-            file.Status = FileStatus.Deleted;
+            file.Status = FileStatusEnum.Deleted;
             file.DeletedOn = now;
 
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -67,7 +68,7 @@ public class CompleteFileUploadHandler(
         }
 
         file.SizeBytes = staged.SizeBytes;
-        file.Status = FileStatus.Ready;
+        file.Status = FileStatusEnum.Ready;
         file.CompletedAt = now;
 
         await dbContext.SaveChangesAsync(cancellationToken);

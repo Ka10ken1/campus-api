@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.Data.Entities.ServiceTiers;
 
@@ -13,7 +13,7 @@ public class ServiceTierGrant
     public ServiceTierEnum ServiceTierId { get; set; }
     public ServiceTier? ServiceTier { get; set; }
 
-    public ServiceTierGrantSource Source { get; set; }
+    public ServiceTierGrantSourceEnum Source { get; set; }
 
     public DateTimeOffset StartsAt { get; set; }
     public DateTimeOffset? EndsAt { get; set; }

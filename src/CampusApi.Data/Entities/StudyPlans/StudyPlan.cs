@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
 
 namespace CampusApi.Data.Entities.StudyPlans;
 
@@ -12,14 +12,14 @@ public class StudyPlan
 
     public Guid MediaStoreId { get; set; }
 
-    public StudyPlanKind Kind { get; set; }
+    public StudyPlanKindEnum Kind { get; set; }
 
     public required string Title { get; set; }
     public string? Notes { get; set; }
 
     public DateOnly? ExamDate { get; set; }
 
-    public StudyWeekdays StudyWeekdays { get; set; }
+    public StudyWeekdaysEnum StudyWeekdays { get; set; }
     public int MinutesPerDay { get; set; }
 
     public required string TimeZoneId { get; set; }

@@ -1,7 +1,7 @@
 using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -89,7 +89,7 @@ public class ApiFixture : IAsyncLifetime
 
         await UseDbAsync(db => db.Users
             .Where(x => x.Id == admin.Id)
-            .ExecuteUpdateAsync(x => x.SetProperty(u => u.Role, UserRole.Admin)));
+            .ExecuteUpdateAsync(x => x.SetProperty(u => u.Role, UserRoleEnum.Admin)));
 
         return admin;
     }

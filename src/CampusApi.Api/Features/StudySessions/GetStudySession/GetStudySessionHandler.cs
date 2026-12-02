@@ -1,10 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.StudySessions.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Calendar;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.StudySessions.GetStudySession;
@@ -33,7 +33,7 @@ public class GetStudySessionHandler(
                 IsCanceled = x.CanceledAt != null,
                 MyStatus = x.Participants
                     .Where(p => p.UserId == userId)
-                    .Select(p => (RsvpStatus?)p.Status)
+                    .Select(p => (RsvpStatusEnum?)p.Status)
                     .FirstOrDefault(),
                 Participants = x.Participants
                     .OrderBy(p => p.RespondedAt)

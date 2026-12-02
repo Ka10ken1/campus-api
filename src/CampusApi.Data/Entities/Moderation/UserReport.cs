@@ -1,6 +1,6 @@
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 
 namespace CampusApi.Data.Entities.Moderation;
 
@@ -19,10 +19,10 @@ public class UserReport
 
     public string? MessageBody { get; set; }
 
-    public UserReportReason Reason { get; set; }
+    public UserReportReasonEnum Reason { get; set; }
     public string? Details { get; set; }
 
-    public UserReportStatus Status { get; set; }
+    public UserReportStatusEnum Status { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
 
