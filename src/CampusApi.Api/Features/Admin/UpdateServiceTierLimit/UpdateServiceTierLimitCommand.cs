@@ -1,6 +1,6 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Features.Admin.Dtos;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.Api.Features.Admin.UpdateServiceTierLimit;
 

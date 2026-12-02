@@ -1,6 +1,6 @@
 using System.Net;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,7 +37,7 @@ public class ConnectionRequestTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var request = Assert.Single(await RequestsBetween(ana, bea));
         Assert.Equal(ana.Id, request.RequesterUserId);
-        Assert.Equal(ConnectionRequestStatus.Pending, request.Status);
+        Assert.Equal(ConnectionRequestStatusEnum.Pending, request.Status);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class ConnectionRequestTests(ApiFixture api)
         var response = await bea.Client.PostAsync($"/connection-requests/{requestId}/accept", null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal(ConnectionRequestStatus.Accepted, Assert.Single(await RequestsBetween(ana, bea)).Status);
+        Assert.Equal(ConnectionRequestStatusEnum.Accepted, Assert.Single(await RequestsBetween(ana, bea)).Status);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class ConnectionRequestTests(ApiFixture api)
         var response = await ana.Client.PostAsync($"/connection-requests/{requestId}/accept", null);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(ConnectionRequestStatus.Pending, Assert.Single(await RequestsBetween(ana, bea)).Status);
+        Assert.Equal(ConnectionRequestStatusEnum.Pending, Assert.Single(await RequestsBetween(ana, bea)).Status);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class ConnectionRequestTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var request = Assert.Single(await RequestsBetween(ana, bea));
-        Assert.Equal(ConnectionRequestStatus.Pending, request.Status);
+        Assert.Equal(ConnectionRequestStatusEnum.Pending, request.Status);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public class ConnectionRequestTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var request = Assert.Single(await RequestsBetween(ana, bea));
-        Assert.Equal(ConnectionRequestStatus.Pending, request.Status);
+        Assert.Equal(ConnectionRequestStatusEnum.Pending, request.Status);
         Assert.Null(request.RespondedAt);
     }
 

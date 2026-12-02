@@ -1,4 +1,4 @@
-using CampusApi.Api.Common.ServiceTiers;
+using CampusApi.Api.Features.ServiceTiers.Limits;
 using CampusApi.Api.Features.ConnectionRequests.AcceptConnectionRequest;
 using CampusApi.Api.Features.ConnectionRequests.CancelConnectionRequest;
 using CampusApi.Api.Features.ConnectionRequests.DeclineConnectionRequest;
@@ -8,10 +8,11 @@ using CampusApi.Api.Features.ConnectionRequests.GetConnections;
 using CampusApi.Api.Features.ConnectionRequests.RemoveConnection;
 using CampusApi.Api.Features.ConnectionRequests.RestoreConnectionRequest;
 using CampusApi.Api.Features.ConnectionRequests.SendConnectionRequest;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.Api.Features.ConnectionRequests;
 
@@ -24,7 +25,7 @@ public class ConnectionRequestsController(
     [HttpGet("connection-requests")]
     public async Task<ActionResult<List<ConnectionRequestResponse>>> GetConnectionRequests(
         [FromQuery] ConnectionRequestDirection direction = ConnectionRequestDirection.Incoming,
-        [FromQuery] ConnectionRequestStatus status = ConnectionRequestStatus.Pending,
+        [FromQuery] ConnectionRequestStatusEnum status = ConnectionRequestStatusEnum.Pending,
         CancellationToken cancellationToken = default)
     {
         var response = await sender.Send(new GetConnectionRequestsQuery(direction, status), cancellationToken);

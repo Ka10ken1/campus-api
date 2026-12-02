@@ -31,7 +31,7 @@ public class DeviceTests(ApiFixture api)
         var device = Assert.Single(await DevicesWithToken(token));
         Assert.Equal(user.Id, device.UserId);
         Assert.Equal(installationId, device.InstallationId);
-        Assert.Equal(CampusApi.Data.Enums.DevicePlatform.Ios, device.Platform);
+        Assert.Equal(CampusApi.Data.Enums.Notifications.DevicePlatformEnum.Ios, device.Platform);
     }
 
     [Fact]

@@ -1,12 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Realtime;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Groups.Shared;
 
 namespace CampusApi.Api.Features.Groups.RemoveGroupMember;
 
@@ -42,9 +43,9 @@ public class RemoveGroupMemberHandler(
         }
         else
         {
-            if (target.Role == ParticipantRole.Owner)
+            if (target.Role == ParticipantRoleEnum.Owner)
             {
-                remaining[0].Role = ParticipantRole.Owner;
+                remaining[0].Role = ParticipantRoleEnum.Owner;
             }
 
             dbContext.ConversationParticipants.Remove(target);

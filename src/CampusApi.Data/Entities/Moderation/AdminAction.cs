@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 
 namespace CampusApi.Data.Entities.Moderation;
 
@@ -10,7 +10,7 @@ public class AdminAction
     public Guid AdminUserId { get; set; }
     public User? AdminUser { get; set; }
 
-    public AdminActionType Type { get; set; }
+    public AdminActionTypeEnum Type { get; set; }
 
     public Guid? TargetUserId { get; set; }
     public User? TargetUser { get; set; }

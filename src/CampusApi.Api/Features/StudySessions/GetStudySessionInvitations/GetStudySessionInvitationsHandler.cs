@@ -1,9 +1,10 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.StudySessions.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Calendar;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.StudySessions.Shared;
 
 namespace CampusApi.Api.Features.StudySessions.GetStudySessionInvitations;
 
@@ -21,7 +22,7 @@ public class GetStudySessionInvitationsHandler(
         return await dbContext.StudySessions
             .Where(x => x.CanceledAt == null
                 && x.EndsAt > now
-                && x.Participants.Any(p => p.UserId == userId && p.Status == RsvpStatus.Invited))
+                && x.Participants.Any(p => p.UserId == userId && p.Status == RsvpStatusEnum.Invited))
             .OrderBy(x => x.StartsAt)
             .ThenBy(x => x.Id)
             .Take(StudySessionLimits.MaxUpcomingPerConversation)
@@ -38,7 +39,7 @@ public class GetStudySessionInvitationsHandler(
                 IsCanceled = x.CanceledAt != null,
                 MyStatus = x.Participants
                     .Where(p => p.UserId == userId)
-                    .Select(p => (RsvpStatus?)p.Status)
+                    .Select(p => (RsvpStatusEnum?)p.Status)
                     .FirstOrDefault(),
                 Participants = x.Participants
                     .OrderBy(p => p.RespondedAt)

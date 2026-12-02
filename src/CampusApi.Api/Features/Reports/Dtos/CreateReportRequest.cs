@@ -1,9 +1,9 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 
 namespace CampusApi.Api.Features.Reports.Dtos;
 
 public record CreateReportRequest(
     Guid? UserId,
     Guid? MessageId,
-    UserReportReason Reason,
+    UserReportReasonEnum Reason,
     string? Details);

@@ -1,15 +1,16 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
-using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.StudyPlans;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
 using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.StudyPlans.Shared;
+using CampusApi.Api.Features.Files.Shared;
 
 namespace CampusApi.Api.Features.StudyPlans.CreateStudyPlanQuestionAttempt;
 
@@ -47,17 +48,17 @@ public class CreateStudyPlanQuestionAttemptHandler(
             throw new BadRequestException("This question isn't answered by picking answers.");
         }
 
-        if (question.Type != StudyPlanQuestionType.Text && !string.IsNullOrWhiteSpace(command.ResponseText))
+        if (question.Type != StudyPlanQuestionTypeEnum.Text && !string.IsNullOrWhiteSpace(command.ResponseText))
         {
             throw new BadRequestException("This question isn't answered with text.");
         }
 
-        if (question.Type != StudyPlanQuestionType.File && command.ResponseFileId is not null)
+        if (question.Type != StudyPlanQuestionTypeEnum.File && command.ResponseFileId is not null)
         {
             throw new BadRequestException("This question isn't answered with a file.");
         }
 
-        if (question.Type != StudyPlanQuestionType.Link && !string.IsNullOrWhiteSpace(command.ResponseUrl))
+        if (question.Type != StudyPlanQuestionTypeEnum.Link && !string.IsNullOrWhiteSpace(command.ResponseUrl))
         {
             throw new BadRequestException("This question isn't answered with a link.");
         }
@@ -69,7 +70,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
 
         switch (question.Type)
         {
-            case StudyPlanQuestionType.SingleChoice or StudyPlanQuestionType.MultipleChoice:
+            case StudyPlanQuestionTypeEnum.SingleChoice or StudyPlanQuestionTypeEnum.MultipleChoice:
             {
                 var answerIds = question.Answers.Select(x => x.Id).ToHashSet();
 
@@ -78,7 +79,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
                     throw new BadRequestException("Pick answers from this question.");
                 }
 
-                if (question.Type == StudyPlanQuestionType.SingleChoice && selectedIds.Count != 1)
+                if (question.Type == StudyPlanQuestionTypeEnum.SingleChoice && selectedIds.Count != 1)
                 {
                     throw new BadRequestException("Pick exactly one answer.");
                 }
@@ -90,7 +91,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
                 break;
             }
 
-            case StudyPlanQuestionType.Text:
+            case StudyPlanQuestionTypeEnum.Text:
             {
                 responseText = TextRules.Required(command.ResponseText, "Your answer", StudyPlanLimits.AnswerTextMaxLength);
 
@@ -102,7 +103,7 @@ public class CreateStudyPlanQuestionAttemptHandler(
                 break;
             }
 
-            case StudyPlanQuestionType.File:
+            case StudyPlanQuestionTypeEnum.File:
             {
                 var fileId = command.ResponseFileId ?? throw new BadRequestException("Upload your answer.");
 

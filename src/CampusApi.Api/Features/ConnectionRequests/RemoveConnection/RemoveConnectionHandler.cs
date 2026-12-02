@@ -1,9 +1,9 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +20,7 @@ public class RemoveConnectionHandler(
         var userId = currentUser.UserId;
 
         var removed = await dbContext.ConnectionRequests
-            .Where(x => x.Status == ConnectionRequestStatus.Accepted
+            .Where(x => x.Status == ConnectionRequestStatusEnum.Accepted
                         && ((x.RequesterUserId == userId && x.ReceiverUserId == command.UserId)
                             || (x.RequesterUserId == command.UserId && x.ReceiverUserId == userId)))
             .ExecuteDeleteAsync(cancellationToken);

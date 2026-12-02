@@ -1,7 +1,7 @@
-using CampusApi.Api.Common.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Api.Common.Cqrs;
+using CampusApi.Data.Enums.Moderation;
 using MediatR;
 
 namespace CampusApi.Api.Features.Admin.ResolveReport;
 
-public record ResolveReportCommand(Guid ReportId, UserReportStatus Resolution, string? Note) : ICommand<Unit>;
+public record ResolveReportCommand(Guid ReportId, UserReportStatusEnum Resolution, string? Note) : ICommand<Unit>;

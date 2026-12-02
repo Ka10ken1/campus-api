@@ -1,10 +1,10 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 
 namespace CampusApi.Api.Features.ConnectionRequests.GetConnectionRequests;
 
 public record GetConnectionRequestsQuery(
     ConnectionRequestDirection Direction,
-    ConnectionRequestStatus Status
+    ConnectionRequestStatusEnum Status
 ) : IQuery<List<ConnectionRequestResponse>>;

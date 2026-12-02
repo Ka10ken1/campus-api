@@ -1,6 +1,6 @@
 using System.Net;
 using CampusApi.Data.Entities.Connections;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +16,7 @@ public class OutboxTests(ApiFixture api)
     {
         await api.UseDbAsync(async db =>
         {
-            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = first.Id, ReceiverUserId = second.Id, Status = ConnectionRequestStatus.Accepted });
+            db.ConnectionRequests.Add(new ConnectionRequest { Id = Guid.NewGuid(), RequesterUserId = first.Id, ReceiverUserId = second.Id, Status = ConnectionRequestStatusEnum.Accepted });
             await db.SaveChangesAsync();
         });
     }

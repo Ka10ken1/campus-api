@@ -1,8 +1,8 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Paging;
 using CampusApi.Api.Features.Admin.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Admin.GetAdminReports;
@@ -23,7 +23,7 @@ public class GetAdminReportsHandler(
             .Where(x => x.Status == query.Status)
             .Where(x => query.ReportedUserId == null || x.ReportedUserId == query.ReportedUserId);
 
-        var ordered = query.Status == UserReportStatus.Open
+        var ordered = query.Status == UserReportStatusEnum.Open
             ? reports.OrderBy(x => x.CreatedAt)
             : reports.OrderByDescending(x => x.CreatedAt);
 

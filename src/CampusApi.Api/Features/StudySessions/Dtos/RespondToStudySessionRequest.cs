@@ -1,5 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Calendar;
 
 namespace CampusApi.Api.Features.StudySessions.Dtos;
 
-public record RespondToStudySessionRequest(RsvpStatus Status);
+public record RespondToStudySessionRequest(RsvpStatusEnum Status);

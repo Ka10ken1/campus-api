@@ -1,13 +1,14 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
-using CampusApi.Api.Features.Files;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.StudyPlans.Shared;
+using CampusApi.Api.Features.Files.Shared;
 
 namespace CampusApi.Api.Features.StudyPlans.CreateStudyPlanQuestion;
 

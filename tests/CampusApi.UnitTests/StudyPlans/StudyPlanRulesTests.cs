@@ -1,8 +1,8 @@
-using CampusApi.Data.StudyPlans;
+using CampusApi.Data.Domain.StudyPlans;
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Features.StudyPlans;
 using CampusApi.Data.Entities.StudyPlans;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
+using CampusApi.Api.Features.StudyPlans.Shared;
 
 namespace CampusApi.UnitTests.StudyPlans;
 
@@ -11,7 +11,7 @@ public class StudyPlanRulesTests
     private static readonly DateTimeOffset Now = new(2026, 11, 18, 10, 0, 0, TimeSpan.Zero);
 
     private static StudyPlanRules.ValidatedPlan Validate(
-        StudyPlanKind kind = StudyPlanKind.Exam,
+        StudyPlanKindEnum kind = StudyPlanKindEnum.Exam,
         DateOnly? examDate = null,
         List<DayOfWeek>? days = null,
         int minutesPerDay = 60,
@@ -21,7 +21,7 @@ public class StudyPlanRulesTests
             kind,
             "  Linear Algebra  ",
             "   ",
-            kind == StudyPlanKind.Exam ? examDate ?? new DateOnly(2026, 12, 10) : examDate,
+            kind == StudyPlanKindEnum.Exam ? examDate ?? new DateOnly(2026, 12, 10) : examDate,
             days ?? [DayOfWeek.Monday, DayOfWeek.Wednesday],
             minutesPerDay,
             timeZoneId,
@@ -36,7 +36,7 @@ public class StudyPlanRulesTests
 
         Assert.Equal("Linear Algebra", plan.Title);
         Assert.Null(plan.Notes);
-        Assert.Equal(StudyWeekdays.Monday | StudyWeekdays.Wednesday, plan.StudyWeekdays);
+        Assert.Equal(StudyWeekdaysEnum.Monday | StudyWeekdaysEnum.Wednesday, plan.StudyWeekdays);
         Assert.Equal(new TimeOnly(19, 0), plan.ReminderTime);
     }
 
@@ -44,7 +44,7 @@ public class StudyPlanRulesTests
     public void An_exam_plan_needs_a_date_that_is_not_in_the_past()
     {
         Assert.Throws<BadRequestException>(() => StudyPlanRules.Validate(
-            StudyPlanKind.Exam, "Exam", null, null, [DayOfWeek.Monday], 60, "UTC", null, null, Now));
+            StudyPlanKindEnum.Exam, "Exam", null, null, [DayOfWeek.Monday], 60, "UTC", null, null, Now));
 
         Assert.Throws<BadRequestException>(() => Validate(examDate: new DateOnly(2026, 11, 17)));
     }
@@ -60,9 +60,9 @@ public class StudyPlanRulesTests
     [Fact]
     public void A_self_paced_plan_has_no_exam_date()
     {
-        Assert.Throws<BadRequestException>(() => Validate(StudyPlanKind.SelfPaced, examDate: new DateOnly(2026, 12, 1)));
+        Assert.Throws<BadRequestException>(() => Validate(StudyPlanKindEnum.SelfPaced, examDate: new DateOnly(2026, 12, 1)));
 
-        Assert.Null(Validate(StudyPlanKind.SelfPaced).ExamDate);
+        Assert.Null(Validate(StudyPlanKindEnum.SelfPaced).ExamDate);
     }
 
     [Theory]
@@ -95,11 +95,11 @@ public class StudyPlanRulesTests
         Assert.Equal([DayOfWeek.Monday, DayOfWeek.Friday, DayOfWeek.Sunday], StudyPlanRules.FromWeekdays(StudyPlanRules.ToWeekdays(days)));
     }
 
-    private static StudyPlan Plan(StudyWeekdays weekdays, TimeOnly? reminderTime, DateOnly? examDate = null) => new()
+    private static StudyPlan Plan(StudyWeekdaysEnum weekdays, TimeOnly? reminderTime, DateOnly? examDate = null) => new()
     {
         Title = "Plan",
         TimeZoneId = "Europe/Berlin",
-        Kind = examDate is null ? StudyPlanKind.SelfPaced : StudyPlanKind.Exam,
+        Kind = examDate is null ? StudyPlanKindEnum.SelfPaced : StudyPlanKindEnum.Exam,
         ExamDate = examDate,
         StudyWeekdays = weekdays,
         MinutesPerDay = 60,
@@ -109,7 +109,7 @@ public class StudyPlanRulesTests
     [Fact]
     public void Next_reminder_is_today_when_the_time_has_not_passed()
     {
-        var plan = Plan(StudyWeekdays.Wednesday, new TimeOnly(19, 0));
+        var plan = Plan(StudyWeekdaysEnum.Wednesday, new TimeOnly(19, 0));
 
         Assert.Equal(new DateTimeOffset(2026, 11, 18, 18, 0, 0, TimeSpan.Zero), StudyPlanSchedule.NextReminderAt(plan, Now));
     }
@@ -117,7 +117,7 @@ public class StudyPlanRulesTests
     [Fact]
     public void Next_reminder_moves_to_the_next_study_day_once_today_has_passed()
     {
-        var plan = Plan(StudyWeekdays.Wednesday | StudyWeekdays.Friday, new TimeOnly(9, 0));
+        var plan = Plan(StudyWeekdaysEnum.Wednesday | StudyWeekdaysEnum.Friday, new TimeOnly(9, 0));
 
         Assert.Equal(new DateTimeOffset(2026, 11, 20, 8, 0, 0, TimeSpan.Zero), StudyPlanSchedule.NextReminderAt(plan, Now));
     }
@@ -125,7 +125,7 @@ public class StudyPlanRulesTests
     [Fact]
     public void Next_reminder_uses_the_local_offset_across_daylight_saving()
     {
-        var plan = Plan(StudyWeekdays.Monday, new TimeOnly(19, 0));
+        var plan = Plan(StudyWeekdaysEnum.Monday, new TimeOnly(19, 0));
         var beforeSummerTime = new DateTimeOffset(2026, 3, 27, 12, 0, 0, TimeSpan.Zero);
 
         Assert.Equal(new DateTimeOffset(2026, 3, 30, 17, 0, 0, TimeSpan.Zero), StudyPlanSchedule.NextReminderAt(plan, beforeSummerTime));
@@ -134,10 +134,10 @@ public class StudyPlanRulesTests
     [Fact]
     public void There_is_no_reminder_without_a_time_after_the_exam_or_on_inactive_plans()
     {
-        Assert.Null(StudyPlanSchedule.NextReminderAt(Plan(StudyWeekdays.Wednesday, null), Now));
-        Assert.Null(StudyPlanSchedule.NextReminderAt(Plan(StudyWeekdays.Friday, new TimeOnly(19, 0), examDate: new DateOnly(2026, 11, 19)), Now));
+        Assert.Null(StudyPlanSchedule.NextReminderAt(Plan(StudyWeekdaysEnum.Wednesday, null), Now));
+        Assert.Null(StudyPlanSchedule.NextReminderAt(Plan(StudyWeekdaysEnum.Friday, new TimeOnly(19, 0), examDate: new DateOnly(2026, 11, 19)), Now));
 
-        var archived = Plan(StudyWeekdays.Wednesday, new TimeOnly(19, 0));
+        var archived = Plan(StudyWeekdaysEnum.Wednesday, new TimeOnly(19, 0));
         archived.ArchivedAt = Now;
 
         Assert.Null(StudyPlanSchedule.NextReminderAt(archived, Now));

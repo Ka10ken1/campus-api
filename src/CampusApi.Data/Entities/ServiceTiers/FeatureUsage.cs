@@ -1,5 +1,5 @@
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.ServiceTiers;
 
 namespace CampusApi.Data.Entities.ServiceTiers;
 

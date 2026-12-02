@@ -1,10 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Messaging;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.GetConversation;
@@ -31,7 +31,7 @@ public class GetConversationHandler(
                 PhotoUrl = x.Conversation.PhotoUrl,
                 MemberCount = x.Conversation.Participants.Count,
                 OtherUser = x.Conversation.Participants
-                    .Where(p => p.UserId != userId && x.Conversation.Type == ConversationType.Direct)
+                    .Where(p => p.UserId != userId && x.Conversation.Type == ConversationTypeEnum.Direct)
                     .Select(p => new ConversationUserResponse
                     {
                         Id = p.UserId,

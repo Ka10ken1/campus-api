@@ -3,7 +3,7 @@ using CampusApi.Data.Entities.Users;
 using CampusApi.Messaging.Contracts;
 using CampusApi.UnitTests.Helpers;
 using CampusApi.Worker.PushNotifications;
-using CampusApi.Worker.PushNotifications.Consumers;
+using CampusApi.Worker.Features.StudySessions;
 
 namespace CampusApi.UnitTests.PushNotifications;
 

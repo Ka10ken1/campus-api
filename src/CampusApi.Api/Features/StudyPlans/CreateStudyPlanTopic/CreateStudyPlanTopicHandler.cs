@@ -1,12 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.StudyPlans;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.StudyPlans.Shared;
 
 namespace CampusApi.Api.Features.StudyPlans.CreateStudyPlanTopic;
 
@@ -51,7 +52,7 @@ public class CreateStudyPlanTopicHandler(
             Title = title,
             Notes = notes,
             OrderIndex = (lastOrderIndex ?? -1) + 1,
-            Confidence = confidence ?? StudyPlanTopicConfidence.NotStarted,
+            Confidence = confidence ?? StudyPlanTopicConfidenceEnum.NotStarted,
             EstimatedMinutes = estimatedMinutes,
             CreatedAt = now,
             UpdatedAt = now

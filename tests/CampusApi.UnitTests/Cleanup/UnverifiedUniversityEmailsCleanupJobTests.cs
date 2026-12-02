@@ -1,7 +1,7 @@
 using CampusApi.Data;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.UnitTests.Helpers;
-using CampusApi.Worker.Cleanup;
+using CampusApi.Worker.Features.UniversityEmails;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.UnitTests.Cleanup;

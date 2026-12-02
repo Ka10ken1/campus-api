@@ -1,5 +1,5 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Features.StudySessions;
+using CampusApi.Api.Features.StudySessions.Shared;
 
 namespace CampusApi.UnitTests.StudySessions;
 

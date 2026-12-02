@@ -1,10 +1,11 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
-using CampusApi.Api.Common.ServiceTiers;
+using CampusApi.Api.Features.ServiceTiers.Limits;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Data.Enums.ServiceTiers;
+using CampusApi.Api.Features.Users.Shared;
 
 namespace CampusApi.Api.Features.Users.GetDiscoveryMap;
 

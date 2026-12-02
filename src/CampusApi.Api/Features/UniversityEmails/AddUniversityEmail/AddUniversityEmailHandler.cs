@@ -4,13 +4,14 @@ using CampusApi.Data.Entities.Users;
 using System.Net.Mail;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
 using CampusApi.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using CampusApi.Api.Features.UniversityEmails.Shared;
 
 namespace CampusApi.Api.Features.UniversityEmails.AddUniversityEmail;
 

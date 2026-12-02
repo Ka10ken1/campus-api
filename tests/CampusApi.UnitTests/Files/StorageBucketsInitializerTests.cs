@@ -1,4 +1,3 @@
-using CampusApi.Api.Features.Files;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Storage;
@@ -8,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using CampusApi.Api.Features.Files.Shared;
 
 namespace CampusApi.UnitTests.Files;
 

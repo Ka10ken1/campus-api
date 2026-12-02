@@ -1,8 +1,7 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.ConnectionRequests.Dtos;
-using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Enrollments.Dtos;
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
 using CampusApi.Api.Features.Universities.Dtos;
@@ -10,8 +9,10 @@ using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Connections;
+using CampusApi.Data.Enums.Users;
 using Microsoft.EntityFrameworkCore;
+using CampusApi.Api.Features.Conversations.Shared;
 
 namespace CampusApi.Api.Features.Users.GetUserProfile;
 
@@ -34,8 +35,8 @@ public class GetUserProfileHandler(
                 x.AvatarUrl,
                 x.Bio,
                 x.Interests,
-                CanTeach = x.Skills.Where(s => s.Kind == SkillKind.Teach).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
-                WantsToLearn = x.Skills.Where(s => s.Kind == SkillKind.Learn).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
+                CanTeach = x.Skills.Where(s => s.Kind == SkillKindEnum.Teach).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
+                WantsToLearn = x.Skills.Where(s => s.Kind == SkillKindEnum.Learn).Select(s => s.Skill!.Name).OrderBy(n => n).ToList(),
                 x.ProfileVisibility,
                 x.MessagePermission,
                 IsStudent = x.UniversityEmails.Any(e => e.VerifiedAt != null)
@@ -92,7 +93,7 @@ public class GetUserProfileHandler(
             .AnyAsync(x => x.UserId == viewerId && x.BlockedUserId == user.Id, cancellationToken);
 
         var connection = await dbContext.ConnectionRequests
-            .Where(x => (x.Status == ConnectionRequestStatus.Pending || x.Status == ConnectionRequestStatus.Accepted)
+            .Where(x => (x.Status == ConnectionRequestStatusEnum.Pending || x.Status == ConnectionRequestStatusEnum.Accepted)
                         && ((x.RequesterUserId == viewerId && x.ReceiverUserId == user.Id)
                             || (x.RequesterUserId == user.Id && x.ReceiverUserId == viewerId)))
             .Select(x => new ProfileConnectionResponse
@@ -120,10 +121,10 @@ public class GetUserProfileHandler(
         };
     }
 
-    private static bool CanView(ProfileVisibility visibility, bool sameUniversity) => visibility switch
+    private static bool CanView(ProfileVisibilityEnum visibility, bool sameUniversity) => visibility switch
     {
-        ProfileVisibility.Everyone => true,
-        ProfileVisibility.SameUniversity => sameUniversity,
+        ProfileVisibilityEnum.Everyone => true,
+        ProfileVisibilityEnum.SameUniversity => sameUniversity,
         _ => false
     };
 }

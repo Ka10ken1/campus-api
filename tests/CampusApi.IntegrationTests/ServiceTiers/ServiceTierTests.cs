@@ -1,7 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Entities.ServiceTiers;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
+using CampusApi.Data.Enums.ServiceTiers;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,7 +65,7 @@ public class ServiceTierTests(ApiFixture api)
         Assert.Equal("Pro", tier.GetProperty("id").GetString());
         Assert.Equal("Admin", tier.GetProperty("source").GetString());
         Assert.Equal(endsAt.ToUnixTimeSeconds(), tier.GetProperty("endsAt").GetDateTimeOffset().ToUnixTimeSeconds());
-        var action = await api.UseDbAsync(db => db.AdminActions.SingleAsync(x => x.TargetUserId == user.Id && x.Type == AdminActionType.GrantServiceTier));
+        var action = await api.UseDbAsync(db => db.AdminActions.SingleAsync(x => x.TargetUserId == user.Id && x.Type == AdminActionTypeEnum.GrantServiceTier));
         Assert.Equal(admin.Id, action.AdminUserId);
     }
 
@@ -79,7 +80,7 @@ public class ServiceTierTests(ApiFixture api)
                 Id = Guid.NewGuid(),
                 UserId = user.Id,
                 ServiceTierId = ServiceTierEnum.Pro,
-                Source = ServiceTierGrantSource.Admin,
+                Source = ServiceTierGrantSourceEnum.Admin,
                 StartsAt = DateTimeOffset.UtcNow.AddDays(-30),
                 EndsAt = DateTimeOffset.UtcNow.AddMinutes(-1),
                 CreatedAt = DateTimeOffset.UtcNow.AddDays(-30)
@@ -104,7 +105,7 @@ public class ServiceTierTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("Free", (await CurrentTier(user)).GetProperty("id").GetString());
-        Assert.Equal(1, await api.UseDbAsync(db => db.AdminActions.CountAsync(x => x.TargetUserId == user.Id && x.Type == AdminActionType.RevokeServiceTier)));
+        Assert.Equal(1, await api.UseDbAsync(db => db.AdminActions.CountAsync(x => x.TargetUserId == user.Id && x.Type == AdminActionTypeEnum.RevokeServiceTier)));
         var grants = (await Json(await admin.Client.GetAsync($"/admin/users/{user.Id}/service-tier-grants"))).EnumerateArray().ToList();
         var listed = Assert.Single(grants);
         Assert.False(listed.GetProperty("isActive").GetBoolean());
@@ -225,7 +226,7 @@ public class ServiceTierTests(ApiFixture api)
             Assert.Equal(admin.Id, (await Json(updated)).GetProperty("updatedByUser").GetProperty("id").GetGuid());
             Assert.Equal(HttpStatusCode.Forbidden, (await user.Client.PostAsync($"/users/{target.Id}/connection-requests", null)).StatusCode);
             var action = await api.UseDbAsync(db => db.AdminActions
-                .Where(x => x.AdminUserId == admin.Id && x.Type == AdminActionType.UpdateServiceTierLimit)
+                .Where(x => x.AdminUserId == admin.Id && x.Type == AdminActionTypeEnum.UpdateServiceTierLimit)
                 .SingleAsync());
             Assert.Null(action.TargetUserId);
             Assert.Equal("Free DailyConnectionRequests: 10 -> 1", action.Note);

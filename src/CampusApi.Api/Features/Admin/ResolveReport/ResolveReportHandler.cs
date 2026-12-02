@@ -1,10 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Common.Validation;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Moderation;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Moderation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +24,7 @@ public class ResolveReportHandler(
         var now = timeProvider.GetUtcNow();
         var note = TextRules.Optional(command.Note, "The note", NoteMaxLength);
 
-        if (command.Resolution is not (UserReportStatus.ActionTaken or UserReportStatus.Dismissed))
+        if (command.Resolution is not (UserReportStatusEnum.ActionTaken or UserReportStatusEnum.Dismissed))
         {
             throw new BadRequestException("A report can only be resolved as ActionTaken or Dismissed.");
         }
@@ -35,7 +35,7 @@ public class ResolveReportHandler(
 
         EntityNotFoundException.ThrowIfNull(report, nameof(UserReport), command.ReportId);
 
-        if (report.Status != UserReportStatus.Open)
+        if (report.Status != UserReportStatusEnum.Open)
         {
             throw new ConflictException("This report has already been reviewed.");
         }
@@ -49,7 +49,7 @@ public class ResolveReportHandler(
         {
             Id = Guid.CreateVersion7(now),
             AdminUserId = adminId,
-            Type = AdminActionType.ResolveReport,
+            Type = AdminActionTypeEnum.ResolveReport,
             TargetUserId = report.ReportedUserId,
             ReportId = report.Id,
             Note = report.ReviewNote,

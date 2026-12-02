@@ -1,9 +1,10 @@
-using CampusApi.Data.StudyPlans;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Data.Domain.StudyPlans;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.StudyPlans.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
+using CampusApi.Api.Features.StudyPlans.Shared;
 
 namespace CampusApi.Api.Features.StudyPlans.CreateStudyPlan;
 

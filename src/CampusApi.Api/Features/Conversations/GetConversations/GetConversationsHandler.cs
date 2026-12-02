@@ -1,8 +1,8 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusApi.Api.Features.Conversations.GetConversations;
@@ -20,7 +20,7 @@ public class GetConversationsHandler(
         return await dbContext.ConversationParticipants
             .IgnoreQueryFilters()
             .Where(x => x.UserId == userId
-                && (x.Conversation!.LastMessageAt != null || x.Conversation.Type == ConversationType.Group))
+                && (x.Conversation!.LastMessageAt != null || x.Conversation.Type == ConversationTypeEnum.Group))
             .OrderByDescending(x => x.Conversation!.LastMessageAt ?? x.Conversation.CreatedAt)
             .Select(x => new ConversationResponse
             {
@@ -31,7 +31,7 @@ public class GetConversationsHandler(
                 PhotoUrl = x.Conversation.PhotoUrl,
                 MemberCount = x.Conversation.Participants.Count,
                 OtherUser = x.Conversation.Participants
-                    .Where(p => p.UserId != userId && x.Conversation.Type == ConversationType.Direct)
+                    .Where(p => p.UserId != userId && x.Conversation.Type == ConversationTypeEnum.Direct)
                     .Select(p => new ConversationUserResponse
                     {
                         Id = p.UserId,

@@ -1,5 +1,5 @@
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Messaging;
 
 namespace CampusApi.Api.Features.Conversations.Dtos;
 
-public record SetReactionRequest(MessageReactionType Reaction);
+public record SetReactionRequest(MessageReactionTypeEnum Reaction);

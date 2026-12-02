@@ -1,3 +1,4 @@
+using CampusApi.Api.Features.Admin.UpdateServiceTierLimit;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
@@ -15,16 +16,11 @@ using Hangfire.PostgreSql;
 using CampusApi.Api.Common.OpenApi;
 using CampusApi.Api.Common.RateLimiting;
 using CampusApi.Api.Common.Security;
-using CampusApi.Api.Common.ServiceTiers;
+using CampusApi.Api.Features.ServiceTiers.Limits;
 using CampusApi.Api.Features.Auth.External;
 using CampusApi.Api.Features.Auth.Tokens;
 using CampusApi.Api.Features.ConnectionRequests.Realtime;
-using CampusApi.Api.Features.Conversations;
 using CampusApi.Api.Features.Conversations.Realtime;
-using CampusApi.Api.Features.Files;
-using CampusApi.Api.Features.Groups;
-using CampusApi.Api.Features.StudyPlans;
-using CampusApi.Api.Features.UniversityEmails;
 using CampusApi.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -33,6 +29,11 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using CampusApi.Api.Features.StudyPlans.Shared;
+using CampusApi.Api.Features.Groups.Shared;
+using CampusApi.Api.Features.Files.Shared;
+using CampusApi.Api.Features.Conversations.Shared;
+using CampusApi.Api.Features.UniversityEmails.Shared;
 
 var builder = WebApplication.CreateBuilder(args);
 

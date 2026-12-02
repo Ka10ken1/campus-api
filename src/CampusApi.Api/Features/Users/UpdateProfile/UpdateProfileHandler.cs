@@ -1,10 +1,10 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Users;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
@@ -66,8 +66,8 @@ public class UpdateProfileHandler(
 
         EntityNotFoundException.ThrowIfNull(user, nameof(User), userId);
 
-        var teachNames = canTeach?.Select(x => x.NormalizedName).ToHashSet() ?? CurrentSkillNames(user, SkillKind.Teach);
-        var learnNames = wantsToLearn?.Select(x => x.NormalizedName).ToHashSet() ?? CurrentSkillNames(user, SkillKind.Learn);
+        var teachNames = canTeach?.Select(x => x.NormalizedName).ToHashSet() ?? CurrentSkillNames(user, SkillKindEnum.Teach);
+        var learnNames = wantsToLearn?.Select(x => x.NormalizedName).ToHashSet() ?? CurrentSkillNames(user, SkillKindEnum.Learn);
 
         if (teachNames.Overlaps(learnNames))
         {
@@ -80,23 +80,23 @@ public class UpdateProfileHandler(
 
         if (canTeach is not null)
         {
-            await SyncSkills(user, SkillKind.Teach, canTeach, cancellationToken);
+            await SyncSkills(user, SkillKindEnum.Teach, canTeach, cancellationToken);
         }
 
         if (wantsToLearn is not null)
         {
-            await SyncSkills(user, SkillKind.Learn, wantsToLearn, cancellationToken);
+            await SyncSkills(user, SkillKindEnum.Learn, wantsToLearn, cancellationToken);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    private static HashSet<string> CurrentSkillNames(User user, SkillKind kind)
+    private static HashSet<string> CurrentSkillNames(User user, SkillKindEnum kind)
     {
         return user.Skills.Where(x => x.Kind == kind).Select(x => x.Skill!.NormalizedName).ToHashSet();
     }
 
-    private async Task SyncSkills(User user, SkillKind kind, List<SkillInput> desired, CancellationToken cancellationToken)
+    private async Task SyncSkills(User user, SkillKindEnum kind, List<SkillInput> desired, CancellationToken cancellationToken)
     {
         var normalizedNames = desired.Select(x => x.NormalizedName).ToList();
 

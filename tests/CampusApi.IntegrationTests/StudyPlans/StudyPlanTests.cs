@@ -1,7 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Entities.ServiceTiers;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Files;
+using CampusApi.Data.Enums.ServiceTiers;
 using CampusApi.IntegrationTests.Infrastructure;
 using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +45,7 @@ public class StudyPlanTests(ApiFixture api)
             Id = Guid.NewGuid(),
             UserId = user.Id,
             ServiceTierId = ServiceTierEnum.Pro,
-            Source = ServiceTierGrantSource.Admin,
+            Source = ServiceTierGrantSourceEnum.Admin,
             StartsAt = DateTimeOffset.UtcNow.AddMinutes(-1),
             CreatedAt = DateTimeOffset.UtcNow
         });
@@ -192,7 +193,7 @@ public class StudyPlanTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await user.Client.DeleteAsync($"/study-plans/{planId}")).StatusCode);
 
         Assert.False(api.Storage.Exists(FileBucketKeys.StudyPlanFiles, file.StorageKey));
-        Assert.Equal(FileStatus.Deleted, (await api.UseDbAsync(db => db.FileObjects.AsNoTracking().SingleAsync(x => x.Id == fileId))).Status);
+        Assert.Equal(FileStatusEnum.Deleted, (await api.UseDbAsync(db => db.FileObjects.AsNoTracking().SingleAsync(x => x.Id == fileId))).Status);
         Assert.False(await api.UseDbAsync(db => db.StudyPlanTopics.AnyAsync(x => x.Id == topicId)));
     }
 
@@ -326,7 +327,7 @@ public class StudyPlanTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await user.Client.DeleteAsync($"{questions}/{questionId}")).StatusCode);
 
         var statuses = await api.UseDbAsync(db => db.FileObjects.Where(x => x.Id == modelFileId || x.Id == responseFileId).Select(x => x.Status).ToListAsync());
-        Assert.All(statuses, x => Assert.Equal(FileStatus.Deleted, x));
+        Assert.All(statuses, x => Assert.Equal(FileStatusEnum.Deleted, x));
     }
 
     [Fact]

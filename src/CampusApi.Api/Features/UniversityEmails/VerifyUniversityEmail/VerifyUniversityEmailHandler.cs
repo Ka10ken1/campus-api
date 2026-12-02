@@ -1,12 +1,13 @@
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Extensions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.UniversityEmails.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Universities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using CampusApi.Api.Features.UniversityEmails.Shared;
 
 namespace CampusApi.Api.Features.UniversityEmails.VerifyUniversityEmail;
 

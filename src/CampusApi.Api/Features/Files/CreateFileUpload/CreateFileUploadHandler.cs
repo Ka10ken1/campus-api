@@ -1,11 +1,11 @@
 using CampusApi.Api.Common.Exceptions;
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Files.Dtos;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Users;
-using CampusApi.Data.Enums;
+using CampusApi.Data.Enums.Files;
 using CampusApi.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -75,7 +75,7 @@ public class CreateFileUploadHandler(
             OriginalFileName = NormalizeFileName(command.FileName),
             ContentType = contentType,
             SizeBytes = command.SizeBytes,
-            Status = FileStatus.Pending,
+            Status = FileStatusEnum.Pending,
             CreatedOn = now
         });
 
