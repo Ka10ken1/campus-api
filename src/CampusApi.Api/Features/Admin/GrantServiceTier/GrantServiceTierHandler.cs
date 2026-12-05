@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
@@ -41,7 +42,7 @@ public class GrantServiceTierHandler(
 
         var userExists = await dbContext.Users
             .IgnoreQueryFilters()
-            .AnyAsync(x => x.Id == command.UserId && x.DeletedOn == null, cancellationToken);
+            .AnyAsync(x => x.Id == command.UserId && x.StatusId != UserStatusEnum.PendingDeletion && x.StatusId != UserStatusEnum.Erased, cancellationToken);
 
         if (!userExists)
         {

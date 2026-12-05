@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Enums.Moderation;
+using CampusApi.Data.Enums.Users;
 using CampusApi.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,21 @@ public class SuspensionTests(ApiFixture api)
         await api.CreateAnonymousClient().PostAsJsonAsync("/auth/external", new { provider = "Google", idToken = subject });
 
     [Fact]
+    public async Task Unsuspending_keeps_an_account_deactivated_if_it_was_before()
+    {
+        var admin = await api.CreateAdminAsync();
+        var user = await api.CreateUserAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await user.Client.PostAsync("/users/me/deactivate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Suspend(admin, user.Id, "Spam")).StatusCode);
+
+        var response = await admin.Client.PostAsync($"/admin/users/{user.Id}/unsuspend", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var stored = await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().SingleAsync(x => x.Id == user.Id));
+        Assert.Equal(UserStatusEnum.Deactivated, stored.StatusId);
+    }
+
+    [Fact]
     public async Task Suspending_a_user_hides_the_account_and_records_the_time()
     {
         var admin = await api.CreateAdminAsync();
@@ -25,8 +41,7 @@ public class SuspensionTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var stored = await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().SingleAsync(x => x.Id == user.Id));
-        Assert.NotNull(stored.SuspendedAt);
-        Assert.True(stored.IsDeactivated);
+        Assert.Equal(UserStatusEnum.Suspended, stored.StatusId);
     }
 
     [Fact]
@@ -105,8 +120,7 @@ public class SuspensionTests(ApiFixture api)
         await SignInAsync(subject);
 
         var stored = await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().SingleAsync(x => x.Id == userId));
-        Assert.True(stored.IsDeactivated);
-        Assert.NotNull(stored.SuspendedAt);
+        Assert.Equal(UserStatusEnum.Suspended, stored.StatusId);
     }
 
     [Fact]
@@ -115,12 +129,12 @@ public class SuspensionTests(ApiFixture api)
         var subject = $"person-{Guid.NewGuid():N}";
         await SignInAsync(subject);
         var userId = await api.UseDbAsync(db => db.ExternalLogins.Where(x => x.Subject == subject).Select(x => x.UserId).SingleAsync());
-        await api.UseDbAsync(db => db.Users.Where(x => x.Id == userId).ExecuteUpdateAsync(x => x.SetProperty(u => u.IsDeactivated, true)));
+        await api.UseDbAsync(db => db.Users.Where(x => x.Id == userId).ExecuteUpdateAsync(x => x.SetProperty(u => u.StatusId, UserStatusEnum.Deactivated)));
 
         var response = await SignInAsync(subject);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False((await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().SingleAsync(x => x.Id == userId))).IsDeactivated);
+        Assert.Equal(UserStatusEnum.Active, (await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().SingleAsync(x => x.Id == userId))).StatusId);
     }
 
     [Fact]
@@ -200,8 +214,7 @@ public class SuspensionTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SignInAsync(subject)).StatusCode);
         var stored = await api.UseDbAsync(db => db.Users.SingleAsync(x => x.Id == userId));
-        Assert.Null(stored.SuspendedAt);
-        Assert.False(stored.IsDeactivated);
+        Assert.Equal(UserStatusEnum.Active, stored.StatusId);
     }
 
     [Fact]

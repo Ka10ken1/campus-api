@@ -17,6 +17,8 @@ namespace CampusApi.Data;
 public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users { get; set; }
+    public DbSet<UserStatus> UserStatuses { get; set; }
+    public DbSet<UserStatusHistory> UserStatusHistories { get; set; }
     public DbSet<ExternalLogin> ExternalLogins { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<University> Universities { get; set; }

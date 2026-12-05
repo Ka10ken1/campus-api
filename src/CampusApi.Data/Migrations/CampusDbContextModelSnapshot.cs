@@ -2118,10 +2118,6 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<DateTimeOffset?>("DeletedOn")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_on");
-
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2137,20 +2133,12 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("email_verified");
 
-                    b.Property<DateTimeOffset?>("ErasedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("erased_at");
-
                     b.PrimitiveCollection<List<string>>("Interests")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasColumnName("interests")
                         .HasDefaultValueSql("'{}'");
-
-                    b.Property<bool>("IsDeactivated")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_deactivated");
 
                     b.Property<Guid>("MediaStoreId")
                         .ValueGeneratedOnAdd()
@@ -2182,19 +2170,17 @@ namespace CampusApi.Data.Migrations
                         .HasDefaultValue("User")
                         .HasColumnName("role");
 
-                    b.Property<DateTimeOffset?>("SuspendedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("suspended_at");
+                    b.Property<int>("StatusId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("status_id");
 
                     b.HasKey("Id")
                         .HasName("pk_users");
 
                     b.HasIndex("AvatarFileId")
                         .HasDatabaseName("ix_users_avatar_file_id");
-
-                    b.HasIndex("DeletedOn")
-                        .HasDatabaseName("ix_users_deleted_on")
-                        .HasFilter("deleted_on IS NOT NULL AND erased_at IS NULL");
 
                     b.HasIndex("DisplayName")
                         .HasDatabaseName("ix_users_display_name");
@@ -2205,6 +2191,9 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("MediaStoreId")
                         .IsUnique()
                         .HasDatabaseName("ix_users_media_store_id");
+
+                    b.HasIndex("StatusId")
+                        .HasDatabaseName("ix_users_status_id");
 
                     b.ToTable("users", (string)null);
                 });
@@ -2231,6 +2220,91 @@ namespace CampusApi.Data.Migrations
                         .HasDatabaseName("ix_user_skills_skill_id_kind");
 
                     b.ToTable("user_skills", (string)null);
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Users.UserStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_statuses");
+
+                    b.ToTable("user_statuses", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Active"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Deactivated"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Suspended"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "PendingDeletion"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Erased"
+                        });
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Users.UserStatusHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ChangedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("StatusId")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_status_histories");
+
+                    b.HasIndex("ChangedByUserId")
+                        .HasDatabaseName("ix_user_status_histories_changed_by_user_id");
+
+                    b.HasIndex("StatusId")
+                        .HasDatabaseName("ix_user_status_histories_status_id");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_user_status_histories_user_id_created_at");
+
+                    b.ToTable("user_status_histories", (string)null);
                 });
 
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.InboxState", b =>
@@ -3100,7 +3174,16 @@ namespace CampusApi.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_users_file_objects_avatar_file_id");
 
+                    b.HasOne("CampusApi.Data.Entities.Users.UserStatus", "Status")
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_users_user_statuses_status_id");
+
                     b.Navigation("AvatarFile");
+
+                    b.Navigation("Status");
                 });
 
             modelBuilder.Entity("CampusApi.Data.Entities.Users.UserSkill", b =>
@@ -3120,6 +3203,35 @@ namespace CampusApi.Data.Migrations
                         .HasConstraintName("fk_user_skills_users_user_id");
 
                     b.Navigation("Skill");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CampusApi.Data.Entities.Users.UserStatusHistory", b =>
+                {
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_status_histories_users_changed_by_user_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.UserStatus", "Status")
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_status_histories_user_statuses_status_id");
+
+                    b.HasOne("CampusApi.Data.Entities.Users.User", "User")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_status_histories_users_user_id");
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("Status");
 
                     b.Navigation("User");
                 });
@@ -3235,6 +3347,8 @@ namespace CampusApi.Data.Migrations
                     b.Navigation("RefreshTokens");
 
                     b.Navigation("Skills");
+
+                    b.Navigation("StatusHistory");
 
                     b.Navigation("UniversityEmails");
                 });

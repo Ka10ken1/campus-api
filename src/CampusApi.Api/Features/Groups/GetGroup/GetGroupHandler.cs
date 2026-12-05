@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
@@ -38,7 +39,7 @@ public class GetGroupHandler(
                         UserId = p.UserId,
                         DisplayName = p.User!.DisplayName,
                         AvatarUrl = p.User.AvatarUrl,
-                        IsDeactivated = p.User.IsDeactivated,
+                        IsDeactivated = p.User.StatusId != UserStatusEnum.Active,
                         Role = p.Role,
                         JoinedAt = p.JoinedAt
                     })

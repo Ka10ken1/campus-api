@@ -16,7 +16,7 @@ public static class DiscoverableStudents
         dbContext.Enrollments
             .Where(x => x.EndedAt == null
                 && x.UserId != viewerId
-                && !x.User!.IsDeactivated
+                && x.User!.StatusId == UserStatusEnum.Active
                 && !dbContext.BlockedUsers.Any(b => (b.UserId == viewerId && b.BlockedUserId == x.UserId)
                     || (b.UserId == x.UserId && b.BlockedUserId == viewerId))
                 && (x.User.ProfileVisibility == ProfileVisibilityEnum.Everyone

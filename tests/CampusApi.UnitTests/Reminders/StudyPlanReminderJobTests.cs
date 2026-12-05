@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Data.Entities.Users;
@@ -125,7 +126,7 @@ public class StudyPlanReminderJobTests
     public async Task Ignores_reminders_that_are_not_due_and_owners_who_are_suspended()
     {
         var suspendedId = Guid.NewGuid();
-        _dbContext.Users.Add(new User { Id = suspendedId, DisplayName = "Gio", SuspendedAt = Now.AddDays(-1) });
+        _dbContext.Users.Add(new User { Id = suspendedId, DisplayName = "Gio", StatusId = UserStatusEnum.Suspended });
         _dbContext.SaveChanges();
 
         AddPlan(nextReminderAt: Now.AddMinutes(5));
