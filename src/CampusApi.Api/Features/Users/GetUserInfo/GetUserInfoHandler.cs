@@ -3,10 +3,11 @@ using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Enrollments.Dtos;
 using CampusApi.Api.Features.FieldsOfStudy.Dtos;
+using CampusApi.Api.Features.Policies;
+using CampusApi.Api.Features.Policies.Dtos;
 using CampusApi.Api.Features.Universities.Dtos;
 using CampusApi.Api.Features.Users.Dtos;
 using CampusApi.Data;
-using CampusApi.Data.Entities.Universities;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums.Users;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ namespace CampusApi.Api.Features.Users.GetUserInfo;
 
 public class GetUserInfoHandler(
     CampusDbContext dbContext,
+    TimeProvider timeProvider,
     ICurrentUser currentUser
 ) : IQueryHandler<GetUserInfoQuery, UserInfoResponse>
 {
@@ -68,6 +70,30 @@ public class GetUserInfoHandler(
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        return userInfo with { CurrentEnrollment = currentEnrollment };
+        var now = timeProvider.GetUtcNow();
+
+        var pendingPolicies = await dbContext.Policies
+            .Where(x => x.PublishedAt <= now
+                && !dbContext.Policies.Any(o => o.Type == x.Type && o.Version > x.Version && o.PublishedAt <= now)
+                && !dbContext.AcceptedPolicies.Any(a => a.UserId == userId && a.PolicyId == x.Id))
+            .OrderBy(x => x.Type)
+            .Select(x => new { x.Id, x.Type, x.Version, x.PublishedAt })
+            .ToListAsync(cancellationToken);
+
+        return userInfo with
+        {
+            CurrentEnrollment = currentEnrollment,
+            PendingPolicies = pendingPolicies
+                .Select(x => new PolicyResponse
+                {
+                    Id = x.Id,
+                    Type = x.Type,
+                    Title = PolicySlugs.TitleFor(x.Type),
+                    Slug = PolicySlugs.For(x.Type),
+                    Version = x.Version,
+                    PublishedAt = x.PublishedAt
+                })
+                .ToList()
+        };
     }
 }

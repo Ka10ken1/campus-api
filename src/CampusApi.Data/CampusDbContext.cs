@@ -5,6 +5,7 @@ using CampusApi.Data.Entities.Files;
 using CampusApi.Data.Entities.Messaging;
 using CampusApi.Data.Entities.Moderation;
 using CampusApi.Data.Entities.Notifications;
+using CampusApi.Data.Entities.Policies;
 using CampusApi.Data.Entities.ServiceTiers;
 using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Data.Entities.Universities;
@@ -57,6 +58,8 @@ public class CampusDbContext(DbContextOptions<CampusDbContext> options) : DbCont
     public DbSet<StudyPlanQuestionAnswer> StudyPlanQuestionAnswers { get; set; }
     public DbSet<StudyPlanQuestionAttempt> StudyPlanQuestionAttempts { get; set; }
     public DbSet<StudyPlanQuestionAttemptAnswer> StudyPlanQuestionAttemptAnswers { get; set; }
+    public DbSet<Policy> Policies { get; set; }
+    public DbSet<AcceptedPolicy> AcceptedPolicies { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
