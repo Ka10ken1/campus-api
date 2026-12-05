@@ -41,10 +41,8 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_login_at");
 
-                    b.Property<string>("Provider")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
+                    b.Property<int>("Provider")
+                        .HasColumnType("integer")
                         .HasColumnName("provider");
 
                     b.Property<string>("Subject")
@@ -282,12 +280,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("responded_at");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
+                    b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("Going")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("status");
 
                     b.HasKey("StudySessionId", "UserId")
@@ -354,10 +350,8 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("responded_at");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
                         .HasColumnName("status");
 
                     b.HasKey("Id")
@@ -448,9 +442,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_on");
 
-                    b.Property<DateTimeOffset?>("DeletedOn")
+                    b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_on");
+                        .HasColumnName("deleted_at");
 
                     b.Property<int?>("Height")
                         .HasColumnType("integer")
@@ -469,12 +463,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("size_bytes");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
+                    b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("Pending")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("status");
 
                     b.Property<string>("StorageKey")
@@ -555,12 +547,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("photo_url");
 
-                    b.Property<string>("Type")
-                        .IsRequired()
+                    b.Property<int>("Type")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("Direct")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("type");
 
                     b.HasKey("Id")
@@ -583,7 +573,7 @@ namespace CampusApi.Data.Migrations
 
                     b.ToTable("conversations", null, t =>
                         {
-                            t.HasCheckConstraint("ck_conversations_group_has_name", "type <> 'Group' OR name IS NOT NULL");
+                            t.HasCheckConstraint("ck_conversations_group_has_name", "type <> 2 OR name IS NOT NULL");
                         });
                 });
 
@@ -605,12 +595,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_read_at");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
+                    b.Property<int>("Role")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("Member")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("role");
 
                     b.HasKey("ConversationId", "UserId")
@@ -791,10 +779,8 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("target_user_id");
 
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
                         .HasColumnName("type");
 
                     b.HasKey("Id")
@@ -837,10 +823,8 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("message_id");
 
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer")
                         .HasColumnName("reason");
 
                     b.Property<Guid>("ReportedUserId")
@@ -864,12 +848,10 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reviewed_by_user_id");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
+                    b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("Open")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("status");
 
                     b.HasKey("Id")
@@ -912,10 +894,8 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("installation_id");
 
-                    b.Property<string>("Platform")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
+                    b.Property<int>("Platform")
+                        .HasColumnType("integer")
                         .HasColumnName("platform");
 
                     b.Property<string>("Token")
@@ -1683,10 +1663,8 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("DegreeLevel")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
+                    b.Property<int>("DegreeLevel")
+                        .HasColumnType("integer")
                         .HasColumnName("degree_level");
 
                     b.Property<DateTimeOffset?>("EndedAt")
@@ -2004,9 +1982,9 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("code_expires_at");
 
-                    b.Property<DateTimeOffset?>("DeletedOn")
+                    b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_on");
+                        .HasColumnName("deleted_at");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -2051,7 +2029,7 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
                         .HasDatabaseName("ix_university_emails_normalized_email")
-                        .HasFilter("verified_at IS NOT NULL AND deleted_on IS NULL");
+                        .HasFilter("verified_at IS NOT NULL AND deleted_at IS NULL");
 
                     b.HasIndex("UniversityId")
                         .HasDatabaseName("ix_university_emails_university_id");
@@ -2059,7 +2037,7 @@ namespace CampusApi.Data.Migrations
                     b.HasIndex("UserId", "NormalizedEmail")
                         .IsUnique()
                         .HasDatabaseName("ix_university_emails_user_id_normalized_email")
-                        .HasFilter("deleted_on IS NULL");
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("university_emails", (string)null);
                 });
@@ -2146,28 +2124,22 @@ namespace CampusApi.Data.Migrations
                         .HasColumnName("media_store_id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<string>("MessagePermission")
-                        .IsRequired()
+                    b.Property<int>("MessagePermission")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("Everyone")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("message_permission");
 
-                    b.Property<string>("ProfileVisibility")
-                        .IsRequired()
+                    b.Property<int>("ProfileVisibility")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("Everyone")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("profile_visibility");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
+                    b.Property<int>("Role")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("User")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
                         .HasColumnName("role");
 
                     b.Property<int>("StatusId")
@@ -2208,9 +2180,8 @@ namespace CampusApi.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("skill_id");
 
-                    b.Property<string>("Kind")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
                         .HasColumnName("kind");
 
                     b.HasKey("UserId", "SkillId", "Kind")

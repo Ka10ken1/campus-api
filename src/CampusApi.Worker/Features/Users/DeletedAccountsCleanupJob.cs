@@ -35,12 +35,12 @@ public class DeletedAccountsCleanupJob(
             .Select(x => new
             {
                 x.Id,
-                DeletedOn = x.StatusHistory
+                DeletedAt = x.StatusHistory
                     .Where(h => h.StatusId == UserStatusEnum.PendingDeletion)
                     .Max(h => h.CreatedAt)
             })
-            .Where(x => x.DeletedOn < cutoff)
-            .OrderBy(x => x.DeletedOn)
+            .Where(x => x.DeletedAt < cutoff)
+            .OrderBy(x => x.DeletedAt)
             .Take(BatchSize)
             .ToListAsync(cancellationToken);
 
@@ -48,7 +48,7 @@ public class DeletedAccountsCleanupJob(
         {
             try
             {
-                await EraseAsync(account.Id, account.DeletedOn, cancellationToken);
+                await EraseAsync(account.Id, account.DeletedAt, cancellationToken);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
@@ -61,7 +61,7 @@ public class DeletedAccountsCleanupJob(
         }
     }
 
-    private async Task EraseAsync(Guid userId, DateTimeOffset deletedOn, CancellationToken cancellationToken)
+    private async Task EraseAsync(Guid userId, DateTimeOffset deletedAt, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         List<string> noInterests = [];
@@ -73,7 +73,7 @@ public class DeletedAccountsCleanupJob(
             .IgnoreQueryFilters()
             .Where(x => x.Id == userId
                 && x.StatusId == UserStatusEnum.PendingDeletion
-                && x.StatusHistory.Where(h => h.StatusId == UserStatusEnum.PendingDeletion).Max(h => h.CreatedAt) == deletedOn)
+                && x.StatusHistory.Where(h => h.StatusId == UserStatusEnum.PendingDeletion).Max(h => h.CreatedAt) == deletedAt)
             .ExecuteUpdateAsync(x => x
                 .SetProperty(u => u.StatusId, UserStatusEnum.Erased)
                 .SetProperty(u => u.DisplayName, ErasedDisplayName)
@@ -160,7 +160,7 @@ public class DeletedAccountsCleanupJob(
             .Where(x => fileIds.Contains(x.Id))
             .ExecuteUpdateAsync(x => x
                 .SetProperty(f => f.Status, FileStatusEnum.Deleted)
-                .SetProperty(f => f.DeletedOn, now), cancellationToken);
+                .SetProperty(f => f.DeletedAt, now), cancellationToken);
 
         // Storage goes last, inside the transaction: if it fails, the whole account is retried on the next run.
         foreach (var file in files)

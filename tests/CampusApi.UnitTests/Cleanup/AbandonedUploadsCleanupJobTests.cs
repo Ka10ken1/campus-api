@@ -60,7 +60,7 @@ public class AbandonedUploadsCleanupJobTests
 
         await _fileStorage.Received(1).DeleteObjectAsync(FileBucketKeys.Staging, file.StorageKey, Arg.Any<CancellationToken>());
         Assert.Equal(FileStatusEnum.Deleted, file.Status);
-        Assert.Equal(Now, file.DeletedOn);
+        Assert.Equal(Now, file.DeletedAt);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class AbandonedUploadsCleanupJobTests
         await Job.RunAsync(CancellationToken.None);
 
         Assert.Equal(FileStatusEnum.Pending, failing.Status);
-        Assert.Null(failing.DeletedOn);
+        Assert.Null(failing.DeletedAt);
         Assert.Equal(FileStatusEnum.Deleted, other.Status);
     }
 }

@@ -17,11 +17,11 @@ public class UniversityEmailEntityConfiguration : IEntityTypeConfiguration<Unive
         builder.Property(x => x.VerificationCodeHash).HasMaxLength(128);
 
         // Only a verified address is exclusive, so a pending claim can't block its real owner.
-        builder.HasIndex(x => x.NormalizedEmail).IsUnique().HasFilter("verified_at IS NOT NULL AND deleted_on IS NULL");
+        builder.HasIndex(x => x.NormalizedEmail).IsUnique().HasFilter("verified_at IS NOT NULL AND deleted_at IS NULL");
 
-        builder.HasIndex(x => new { x.UserId, x.NormalizedEmail }).IsUnique().HasFilter("deleted_on IS NULL");
+        builder.HasIndex(x => new { x.UserId, x.NormalizedEmail }).IsUnique().HasFilter("deleted_at IS NULL");
 
-        builder.HasQueryFilter(x => x.DeletedOn == null);
+        builder.HasQueryFilter(x => x.DeletedAt == null);
 
         builder.HasOne(x => x.User)
             .WithMany(x => x.UniversityEmails)

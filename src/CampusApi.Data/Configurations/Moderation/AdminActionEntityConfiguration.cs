@@ -12,7 +12,6 @@ public class AdminActionEntityConfiguration : IEntityTypeConfiguration<AdminActi
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
         builder.Property(x => x.Note).HasMaxLength(1000);
 
         builder.HasIndex(x => x.TargetUserId);

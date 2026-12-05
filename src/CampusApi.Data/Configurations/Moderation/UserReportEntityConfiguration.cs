@@ -13,8 +13,7 @@ public class UserReportEntityConfiguration : IEntityTypeConfiguration<UserReport
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Reason).HasConversion<string>().HasMaxLength(30);
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).HasDefaultValue(UserReportStatusEnum.Open);
+        builder.Property(x => x.Status).HasDefaultValue(UserReportStatusEnum.Open);
         builder.Property(x => x.Details).HasMaxLength(1000);
         builder.Property(x => x.MessageBody).HasMaxLength(2000);
         builder.Property(x => x.ReviewNote).HasMaxLength(1000);

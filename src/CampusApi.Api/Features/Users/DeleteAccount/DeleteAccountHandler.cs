@@ -34,7 +34,7 @@ public class DeleteAccountHandler(
 
         await dbContext.UniversityEmails
             .Where(x => x.UserId == userId)
-            .ExecuteUpdateAsync(x => x.SetProperty(e => e.DeletedOn, now), cancellationToken);
+            .ExecuteUpdateAsync(x => x.SetProperty(e => e.DeletedAt, now), cancellationToken);
 
         await dbContext.RefreshTokens
             .Where(x => x.UserId == userId && x.RevokedAt == null)

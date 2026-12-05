@@ -12,7 +12,6 @@ public class ConnectionRequestEntityConfiguration : IEntityTypeConfiguration<Con
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
 
         builder.Property<string>("PairKey")
             .HasComputedColumnSql("least(requester_user_id, receiver_user_id)::text || ':' || greatest(requester_user_id, receiver_user_id)::text", stored: true);

@@ -12,7 +12,6 @@ public class ExternalLoginEntityConfiguration : IEntityTypeConfiguration<Externa
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Provider).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.Subject).HasMaxLength(255).IsRequired();
 
         builder.HasIndex(x => new { x.Provider, x.Subject }).IsUnique();

@@ -14,7 +14,7 @@ public class UnverifiedUniversityEmailsCleanupJobTests
 
     private UnverifiedUniversityEmailsCleanupJob Job => new(_dbContext, new FixedTimeProvider(Now));
 
-    private Guid AddEmail(DateTimeOffset codeExpiresAt, DateTimeOffset? verifiedAt = null, DateTimeOffset? deletedOn = null)
+    private Guid AddEmail(DateTimeOffset codeExpiresAt, DateTimeOffset? verifiedAt = null, DateTimeOffset? deletedAt = null)
     {
         var id = Guid.NewGuid();
 
@@ -27,7 +27,7 @@ public class UnverifiedUniversityEmailsCleanupJobTests
             NormalizedEmail = $"{id:N}@uni.edu",
             CodeExpiresAt = codeExpiresAt,
             VerifiedAt = verifiedAt,
-            DeletedOn = deletedOn
+            DeletedAt = deletedAt
         });
         _dbContext.SaveChanges();
 
@@ -69,7 +69,7 @@ public class UnverifiedUniversityEmailsCleanupJobTests
     [Fact]
     public async Task Leaves_deleted_emails_alone()
     {
-        var deleted = AddEmail(Now.AddDays(-30), deletedOn: Now.AddDays(-20));
+        var deleted = AddEmail(Now.AddDays(-30), deletedAt: Now.AddDays(-20));
 
         await Job.RunAsync(CancellationToken.None);
 

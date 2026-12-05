@@ -13,7 +13,7 @@ public class StudySessionParticipantEntityConfiguration : IEntityTypeConfigurati
 
         builder.HasKey(x => new { x.StudySessionId, x.UserId });
 
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).HasDefaultValue(RsvpStatusEnum.Going);
+        builder.Property(x => x.Status).HasDefaultValue(RsvpStatusEnum.Going);
 
         builder.HasIndex(x => x.UserId);
 

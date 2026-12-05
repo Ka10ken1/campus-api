@@ -2,6 +2,6 @@ namespace CampusApi.Data.Enums.Auth;
 
 public enum AuthProviderEnum
 {
-    Google,
-    Microsoft
+    Google = 1,
+    Microsoft = 2
 }

@@ -21,18 +21,12 @@ public class UserEntityConfiguration : IEntityTypeConfiguration<User>
 
         // Database defaults so existing users get the open settings when the columns are added.
         builder.Property(x => x.ProfileVisibility)
-            .HasConversion<string>()
-            .HasMaxLength(20)
             .HasDefaultValue(ProfileVisibilityEnum.Everyone);
 
         builder.Property(x => x.MessagePermission)
-            .HasConversion<string>()
-            .HasMaxLength(20)
             .HasDefaultValue(MessagePermissionEnum.Everyone);
 
         builder.Property(x => x.Role)
-            .HasConversion<string>()
-            .HasMaxLength(20)
             .HasDefaultValue(UserRoleEnum.User);
 
         builder.Property(x => x.MediaStoreId).HasDefaultValueSql("gen_random_uuid()");

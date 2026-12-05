@@ -2,6 +2,6 @@ namespace CampusApi.Data.Enums.Messaging;
 
 public enum ConversationTypeEnum
 {
-    Direct,
-    Group
+    Direct = 1,
+    Group = 2
 }
