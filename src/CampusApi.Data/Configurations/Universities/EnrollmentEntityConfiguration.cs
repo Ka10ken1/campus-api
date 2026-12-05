@@ -12,7 +12,6 @@ public class EnrollmentEntityConfiguration : IEntityTypeConfiguration<Enrollment
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.DegreeLevel).HasConversion<string>().HasMaxLength(20);
 
         builder.HasIndex(x => x.UserId).IsUnique().HasFilter("ended_at IS NULL").HasDatabaseName("ux_enrollments_user_id_active");
         builder.HasIndex(x => new { x.UniversityId, x.FieldOfStudyId });

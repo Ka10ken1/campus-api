@@ -14,14 +14,21 @@ public class FileObject
     public FileBucket? Bucket { get; set; }
 
     public Guid MediaStoreId { get; set; }
+
     public required string StorageKey { get; set; }
+
     public string? OriginalFileName { get; set; }
+
     public required string ContentType { get; set; }
+
     public long SizeBytes { get; set; }
     public int? Width { get; set; }
     public int? Height { get; set; }
+
     public FileStatusEnum Status { get; set; }
+
     public DateTimeOffset CreatedOn { get; set; }
+
     public DateTimeOffset? CompletedAt { get; set; }
-    public DateTimeOffset? DeletedOn { get; set; }
+    public DateTimeOffset? DeletedAt { get; set; }
 }

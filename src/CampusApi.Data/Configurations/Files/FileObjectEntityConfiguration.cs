@@ -16,7 +16,7 @@ public class FileObjectEntityConfiguration : IEntityTypeConfiguration<FileObject
         builder.Property(x => x.StorageKey).HasMaxLength(300).IsRequired();
         builder.Property(x => x.OriginalFileName).HasMaxLength(255);
         builder.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).HasDefaultValue(FileStatusEnum.Pending);
+        builder.Property(x => x.Status).HasDefaultValue(FileStatusEnum.Pending);
 
         builder.HasIndex(x => new { x.BucketId, x.StorageKey }).IsUnique();
         builder.HasIndex(x => x.MediaStoreId);
