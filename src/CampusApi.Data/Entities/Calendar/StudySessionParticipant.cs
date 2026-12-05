@@ -12,5 +12,5 @@ public class StudySessionParticipant
     public User? User { get; set; }
 
     public RsvpStatusEnum Status { get; set; }
-    public DateTimeOffset RespondedAt { get; set; }
+    public DateTimeOffset? RespondedAt { get; set; }
 }
