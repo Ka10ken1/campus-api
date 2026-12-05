@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
 using CampusApi.Api.Features.Conversations.Dtos;
@@ -37,7 +38,7 @@ public class GetConversationsHandler(
                         Id = p.UserId,
                         DisplayName = p.User!.DisplayName,
                         AvatarUrl = p.User.AvatarUrl,
-                        IsDeactivated = p.User.IsDeactivated
+                        IsDeactivated = p.User.StatusId != UserStatusEnum.Active
                     })
                     .FirstOrDefault(),
                 LastMessage = x.Conversation.Messages

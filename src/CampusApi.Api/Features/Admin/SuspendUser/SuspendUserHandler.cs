@@ -33,8 +33,8 @@ public class SuspendUserHandler(
 
         var user = await dbContext.Users
             .IgnoreQueryFilters()
-            .Where(x => x.Id == command.UserId && x.DeletedOn == null)
-            .Select(x => new { x.Role, x.SuspendedAt })
+            .Where(x => x.Id == command.UserId && x.StatusId != UserStatusEnum.PendingDeletion && x.StatusId != UserStatusEnum.Erased)
+            .Select(x => new { x.Role, x.StatusId })
             .SingleOrDefaultAsync(cancellationToken);
 
         EntityNotFoundException.ThrowIfNull(user, nameof(User), command.UserId);
@@ -44,7 +44,7 @@ public class SuspendUserHandler(
             throw new ForbiddenException("Admins can't be suspended.");
         }
 
-        if (user.SuspendedAt is not null)
+        if (user.StatusId == UserStatusEnum.Suspended)
         {
             throw new ConflictException("This user is already suspended.");
         }
@@ -54,13 +54,19 @@ public class SuspendUserHandler(
         await dbContext.Users
             .IgnoreQueryFilters()
             .Where(x => x.Id == command.UserId)
-            .ExecuteUpdateAsync(x => x
-                .SetProperty(u => u.SuspendedAt, now)
-                .SetProperty(u => u.IsDeactivated, true), cancellationToken);
+            .ExecuteUpdateAsync(x => x.SetProperty(u => u.StatusId, UserStatusEnum.Suspended), cancellationToken);
 
         await dbContext.RefreshTokens
             .Where(x => x.UserId == command.UserId && x.RevokedAt == null)
             .ExecuteUpdateAsync(x => x.SetProperty(t => t.RevokedAt, now), cancellationToken);
+
+        dbContext.UserStatusHistories.Add(new UserStatusHistory
+        {
+            UserId = command.UserId,
+            StatusId = UserStatusEnum.Suspended,
+            ChangedByUserId = adminId,
+            CreatedAt = now
+        });
 
         dbContext.AdminActions.Add(new AdminAction
         {

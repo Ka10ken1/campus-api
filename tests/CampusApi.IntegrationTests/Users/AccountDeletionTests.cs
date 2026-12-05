@@ -4,10 +4,12 @@ using System.Net;
 using System.Text.Json;
 using CampusApi.Data.Entities.Auth;
 using CampusApi.Data.Entities.Connections;
+using CampusApi.Data.Entities.Users;
 using CampusApi.Data.Enums.Auth;
 using CampusApi.Data.Enums.Connections;
 using CampusApi.Data.Enums.Files;
 using CampusApi.Data.Enums.Messaging;
+using CampusApi.Data.Enums.Users;
 using CampusApi.IntegrationTests.Infrastructure;
 using CampusApi.Storage;
 using worker::CampusApi.Worker.Features.Users;
@@ -77,13 +79,31 @@ public class AccountDeletionTests(ApiFixture api)
         var tokens = await Json(await SignInAsync(subject));
 
         var stored = await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == user.Id));
-        Assert.Null(stored.DeletedOn);
-        Assert.False(stored.IsDeactivated);
+        Assert.Equal(UserStatusEnum.Active, stored.StatusId);
         Assert.True(await api.UseDbAsync(db => db.UniversityEmails.AnyAsync(x => x.Id == universityEmail.Id)));
 
         var client = api.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("accessToken").GetString());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/conversations")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Restoring_an_account_deleted_while_suspended_keeps_the_suspension()
+    {
+        var (user, subject) = await CreateSignedUpUserAsync("Ana");
+        await api.UseDbAsync(async db =>
+        {
+            db.UserStatusHistories.Add(new UserStatusHistory { UserId = user.Id, StatusId = UserStatusEnum.Suspended, CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-1) });
+            db.UserStatusHistories.Add(new UserStatusHistory { UserId = user.Id, StatusId = UserStatusEnum.PendingDeletion, CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+            await db.Users.Where(x => x.Id == user.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.StatusId, UserStatusEnum.PendingDeletion));
+        });
+
+        var response = await SignInAsync(subject);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var stored = await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == user.Id));
+        Assert.Equal(UserStatusEnum.Suspended, stored.StatusId);
     }
 
     [Fact]
@@ -123,7 +143,7 @@ public class AccountDeletionTests(ApiFixture api)
         await RunCleanupAsync(DeletedAccountsCleanupJob.GracePeriod - TimeSpan.FromDays(1));
 
         var stored = await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == user.Id));
-        Assert.Null(stored.ErasedAt);
+        Assert.Equal(UserStatusEnum.PendingDeletion, stored.StatusId);
         Assert.Equal("Ana", stored.DisplayName);
         Assert.True(await api.UseDbAsync(db => db.ExternalLogins.AnyAsync(x => x.UserId == user.Id)));
     }
@@ -154,7 +174,7 @@ public class AccountDeletionTests(ApiFixture api)
         await RunCleanupAsync(AfterGracePeriod);
 
         var stored = await api.UseDbAsync(db => db.Users.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == user.Id));
-        Assert.NotNull(stored.ErasedAt);
+        Assert.Equal(UserStatusEnum.Erased, stored.StatusId);
         Assert.Equal(DeletedAccountsCleanupJob.ErasedDisplayName, stored.DisplayName);
         Assert.Null(stored.Email);
         Assert.Null(stored.Bio);

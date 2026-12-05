@@ -4,7 +4,6 @@ using CampusApi.Api.Features.Auth.ExternalLogin;
 using CampusApi.Api.Features.Auth.Logout;
 using CampusApi.Api.Features.Auth.Refresh;
 using CampusApi.Api.Features.Auth.Tokens;
-using CampusApi.Data.Entities.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;

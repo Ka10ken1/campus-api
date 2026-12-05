@@ -39,7 +39,14 @@ public class UserEntityConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasIndex(x => x.MediaStoreId).IsUnique();
 
-        builder.HasIndex(x => x.DeletedOn).HasFilter("deleted_on IS NOT NULL AND erased_at IS NULL");
+        builder.Property(x => x.StatusId).HasDefaultValue(UserStatusEnum.Active);
+
+        builder.HasIndex(x => x.StatusId);
+
+        builder.HasOne(x => x.Status)
+            .WithMany()
+            .HasForeignKey(x => x.StatusId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(x => x.DisplayName).HasMethod("gin").HasOperators("gin_trgm_ops");
 
@@ -48,7 +55,6 @@ public class UserEntityConfiguration : IEntityTypeConfiguration<User>
             .HasForeignKey(x => x.AvatarFileId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.HasQueryFilter(x => !x.IsDeactivated);
-
+        builder.HasQueryFilter(x => x.StatusId == UserStatusEnum.Active);
     }
 }

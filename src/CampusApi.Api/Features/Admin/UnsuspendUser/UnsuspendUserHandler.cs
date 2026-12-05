@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Api.Common.Exceptions;
 using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Security;
@@ -21,32 +22,45 @@ public class UnsuspendUserHandler(
         var adminId = currentUser.UserId;
         var now = timeProvider.GetUtcNow();
 
-        var suspendedAt = await dbContext.Users
+        var status = await dbContext.Users
             .IgnoreQueryFilters()
-            .Where(x => x.Id == command.UserId && x.DeletedOn == null)
-            .Select(x => x.SuspendedAt)
+            .Where(x => x.Id == command.UserId && x.StatusId != UserStatusEnum.PendingDeletion && x.StatusId != UserStatusEnum.Erased)
+            .Select(x => (UserStatusEnum?)x.StatusId)
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (suspendedAt is null)
+        if (status is null)
         {
-            var exists = await dbContext.Users.IgnoreQueryFilters().AnyAsync(x => x.Id == command.UserId && x.DeletedOn == null, cancellationToken);
+            EntityNotFoundException.Throw(nameof(User), command.UserId);
+        }
 
-            if (!exists)
-            {
-                EntityNotFoundException.Throw(nameof(User), command.UserId);
-            }
-
+        if (status != UserStatusEnum.Suspended)
+        {
             throw new ConflictException("This user isn't suspended.");
         }
+
+        // A restore after deletion counts as signing in again, so only an untouched deactivation is kept.
+        var previous = await dbContext.UserStatusHistories
+            .Where(x => x.UserId == command.UserId && x.StatusId != UserStatusEnum.Suspended)
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => (UserStatusEnum?)x.StatusId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var restoredStatus = previous == UserStatusEnum.Deactivated ? UserStatusEnum.Deactivated : UserStatusEnum.Active;
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         await dbContext.Users
             .IgnoreQueryFilters()
             .Where(x => x.Id == command.UserId)
-            .ExecuteUpdateAsync(x => x
-                .SetProperty(u => u.SuspendedAt, (DateTimeOffset?)null)
-                .SetProperty(u => u.IsDeactivated, false), cancellationToken);
+            .ExecuteUpdateAsync(x => x.SetProperty(u => u.StatusId, restoredStatus), cancellationToken);
+
+        dbContext.UserStatusHistories.Add(new UserStatusHistory
+        {
+            UserId = command.UserId,
+            StatusId = restoredStatus,
+            ChangedByUserId = adminId,
+            CreatedAt = now
+        });
 
         dbContext.AdminActions.Add(new AdminAction
         {

@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Data;
 using CampusApi.Worker.PushNotifications;
 using Hangfire;
@@ -22,7 +23,7 @@ public class CalendarReminderJob(
 
         var due = await dbContext.CalendarEvents
             .Where(x => x.RemindAt != null && x.RemindAt <= now && x.ReminderSentAt == null)
-            .Where(x => !x.OwnerUser!.IsDeactivated && x.OwnerUser.SuspendedAt == null && x.OwnerUser.DeletedOn == null)
+            .Where(x => x.OwnerUser!.StatusId == UserStatusEnum.Active)
             .OrderBy(x => x.RemindAt)
             .Take(BatchSize)
             .ToListAsync(cancellationToken);
