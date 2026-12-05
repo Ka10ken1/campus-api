@@ -125,7 +125,7 @@ public class ExternalLoginHandler(
             .Take(2)
             .ToListAsync(cancellationToken);
 
-        var deletedOn = history[0].CreatedAt;
+        var deletedAt = history[0].CreatedAt;
         var restoredStatus = history.Count > 1 && history[1].StatusId == UserStatusEnum.Suspended ? UserStatusEnum.Suspended : UserStatusEnum.Active;
 
         // Waits on the cleanup job's row lock, so an account is either restored or erased, never both.
@@ -153,12 +153,12 @@ public class ExternalLoginHandler(
         await dbContext.UniversityEmails
             .IgnoreQueryFilters()
             .Where(x => x.UserId == userId
-                && x.DeletedOn == deletedOn
+                && x.DeletedAt == deletedAt
                 && !(x.VerifiedAt != null && dbContext.UniversityEmails.Any(o => o.NormalizedEmail == x.NormalizedEmail
                     && o.UserId != userId
                     && o.VerifiedAt != null
-                    && o.DeletedOn == null)))
-            .ExecuteUpdateAsync(x => x.SetProperty(e => e.DeletedOn, (DateTimeOffset?)null), cancellationToken);
+                    && o.DeletedAt == null)))
+            .ExecuteUpdateAsync(x => x.SetProperty(e => e.DeletedAt, (DateTimeOffset?)null), cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
 

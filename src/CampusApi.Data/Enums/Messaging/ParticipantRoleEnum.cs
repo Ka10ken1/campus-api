@@ -2,6 +2,6 @@ namespace CampusApi.Data.Enums.Messaging;
 
 public enum ParticipantRoleEnum
 {
-    Member,
-    Owner
+    Member = 1,
+    Owner = 2
 }

@@ -2,7 +2,7 @@ namespace CampusApi.Data.Enums.Moderation;
 
 public enum UserReportStatusEnum
 {
-    Open,
-    ActionTaken,
-    Dismissed
+    Open = 1,
+    ActionTaken = 2,
+    Dismissed = 3
 }

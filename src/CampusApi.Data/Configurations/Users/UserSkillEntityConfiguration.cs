@@ -12,7 +12,6 @@ public class UserSkillEntityConfiguration : IEntityTypeConfiguration<UserSkill>
 
         builder.HasKey(x => new { x.UserId, x.SkillId, x.Kind });
 
-        builder.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
 
         builder.HasIndex(x => new { x.SkillId, x.Kind });
 

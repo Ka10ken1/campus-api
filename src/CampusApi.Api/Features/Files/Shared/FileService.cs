@@ -79,7 +79,7 @@ public class FileService(
             || !FileSignatures.Matches(file.ContentType, head))
         {
             file.Status = FileStatusEnum.Deleted;
-            file.DeletedOn = timeProvider.GetUtcNow();
+            file.DeletedAt = timeProvider.GetUtcNow();
 
             await dbContext.SaveChangesAsync(cancellationToken);
             await DeleteObjectQuietlyAsync(bucket.Key, key, cancellationToken);
@@ -118,7 +118,7 @@ public class FileService(
         foreach (var file in files)
         {
             file.Status = FileStatusEnum.Deleted;
-            file.DeletedOn = now;
+            file.DeletedAt = now;
         }
 
         return files;
@@ -142,7 +142,7 @@ public class FileService(
             .Where(x => x.MediaStoreId == mediaStoreId && x.Status != FileStatusEnum.Deleted)
             .ExecuteUpdateAsync(x => x
                 .SetProperty(f => f.Status, FileStatusEnum.Deleted)
-                .SetProperty(f => f.DeletedOn, now), cancellationToken);
+                .SetProperty(f => f.DeletedAt, now), cancellationToken);
     }
 
     public async Task DeleteMediaStoreObjectsAsync(Guid mediaStoreId, CancellationToken cancellationToken)

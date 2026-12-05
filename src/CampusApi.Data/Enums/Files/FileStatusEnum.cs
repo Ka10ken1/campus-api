@@ -2,7 +2,7 @@ namespace CampusApi.Data.Enums.Files;
 
 public enum FileStatusEnum
 {
-    Pending,
-    Ready,
-    Deleted
+    Pending = 1,
+    Ready = 2,
+    Deleted = 3
 }

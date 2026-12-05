@@ -59,7 +59,7 @@ public class CompleteFileUploadHandler(
             || !FileSignatures.Matches(file.ContentType, head))
         {
             file.Status = FileStatusEnum.Deleted;
-            file.DeletedOn = now;
+            file.DeletedAt = now;
 
             await dbContext.SaveChangesAsync(cancellationToken);
             await fileStorage.DeleteObjectAsync(FileBucketKeys.Staging, file.StorageKey, cancellationToken);

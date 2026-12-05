@@ -9,11 +9,11 @@ public class ConversationEntityConfiguration : IEntityTypeConfiguration<Conversa
 {
     public void Configure(EntityTypeBuilder<Conversation> builder)
     {
-        builder.ToTable("conversations", x => x.HasCheckConstraint("ck_conversations_group_has_name", "type <> 'Group' OR name IS NOT NULL"));
+        builder.ToTable("conversations", x => x.HasCheckConstraint("ck_conversations_group_has_name", "type <> 2 OR name IS NOT NULL"));
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Type).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ConversationTypeEnum.Direct);
+        builder.Property(x => x.Type).HasDefaultValue(ConversationTypeEnum.Direct);
         builder.Property(x => x.Name).HasMaxLength(100);
         builder.Property(x => x.Description).HasMaxLength(500);
         builder.Property(x => x.DirectKey).HasMaxLength(73);

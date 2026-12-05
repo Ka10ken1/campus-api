@@ -52,7 +52,7 @@ public class AbandonedUploadsCleanupJob(
         }
 
         file.Status = FileStatusEnum.Deleted;
-        file.DeletedOn = now;
+        file.DeletedAt = now;
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }

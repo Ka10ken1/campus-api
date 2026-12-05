@@ -13,7 +13,7 @@ public class ConversationParticipantEntityConfiguration : IEntityTypeConfigurati
 
         builder.HasKey(x => new { x.ConversationId, x.UserId });
 
-        builder.Property(x => x.Role).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ParticipantRoleEnum.Member);
+        builder.Property(x => x.Role).HasDefaultValue(ParticipantRoleEnum.Member);
 
         builder.HasIndex(x => x.UserId);
 
