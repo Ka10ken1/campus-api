@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CampusApi.Data.Configurations.Policies;
 
-public class PolicyConfiguration : IEntityTypeConfiguration<Policy>
+public class PolicyEntityConfiguration : IEntityTypeConfiguration<Policy>
 {
     public void Configure(EntityTypeBuilder<Policy> builder)
     {

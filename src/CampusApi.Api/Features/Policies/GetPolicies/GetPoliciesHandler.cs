@@ -1,4 +1,4 @@
-using CampusApi.Api.Common.Messaging;
+using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Features.Policies.Dtos;
 using CampusApi.Data;
 using Microsoft.EntityFrameworkCore;

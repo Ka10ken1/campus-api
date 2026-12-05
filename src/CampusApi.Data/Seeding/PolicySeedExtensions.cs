@@ -1,3 +1,4 @@
+using CampusApi.Data.Seeding.Universities;
 using CampusApi.Data.Entities.Policies;
 using CampusApi.Data.Enums;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
