@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Calendar;
 using CampusApi.Data.Entities.Users;
@@ -121,7 +122,7 @@ public class CalendarReminderJobTests
     [Fact]
     public async Task Skips_deactivated_owners()
     {
-        _dbContext.Users.Find(_ownerId)!.IsDeactivated = true;
+        _dbContext.Users.Find(_ownerId)!.StatusId = UserStatusEnum.Deactivated;
         _dbContext.SaveChanges();
         AddEvent(Now.AddMinutes(5));
 

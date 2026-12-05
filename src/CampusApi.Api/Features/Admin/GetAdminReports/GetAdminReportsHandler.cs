@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Api.Common.Cqrs;
 using CampusApi.Api.Common.Paging;
 using CampusApi.Api.Features.Admin.Dtos;
@@ -35,7 +36,7 @@ public class GetAdminReportsHandler(
                 Id = x.Id,
                 Reporter = new AdminUserResponse { Id = x.ReporterUserId, DisplayName = x.ReporterUser!.DisplayName },
                 ReportedUser = new AdminUserResponse { Id = x.ReportedUserId, DisplayName = x.ReportedUser!.DisplayName },
-                ReportedUserSuspended = x.ReportedUser.SuspendedAt != null,
+                ReportedUserSuspended = x.ReportedUser.StatusId == UserStatusEnum.Suspended,
                 MessageId = x.MessageId,
                 MessageBody = x.MessageBody,
                 Reason = x.Reason,

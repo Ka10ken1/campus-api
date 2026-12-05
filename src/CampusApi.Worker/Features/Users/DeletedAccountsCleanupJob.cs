@@ -1,3 +1,5 @@
+using CampusApi.Data.Entities.Users;
+using CampusApi.Data.Enums.Users;
 using CampusApi.Data;
 using CampusApi.Data.Enums.Files;
 using CampusApi.Data.Enums.Messaging;
@@ -29,9 +31,16 @@ public class DeletedAccountsCleanupJob(
 
         var accounts = await dbContext.Users
             .IgnoreQueryFilters()
-            .Where(x => x.DeletedOn != null && x.DeletedOn < cutoff && x.ErasedAt == null)
+            .Where(x => x.StatusId == UserStatusEnum.PendingDeletion)
+            .Select(x => new
+            {
+                x.Id,
+                DeletedOn = x.StatusHistory
+                    .Where(h => h.StatusId == UserStatusEnum.PendingDeletion)
+                    .Max(h => h.CreatedAt)
+            })
+            .Where(x => x.DeletedOn < cutoff)
             .OrderBy(x => x.DeletedOn)
-            .Select(x => new { x.Id, DeletedOn = x.DeletedOn!.Value })
             .Take(BatchSize)
             .ToListAsync(cancellationToken);
 
@@ -62,9 +71,11 @@ public class DeletedAccountsCleanupJob(
         // Claiming the row first locks it, so a sign-in can't restore the account halfway through.
         var claimed = await dbContext.Users
             .IgnoreQueryFilters()
-            .Where(x => x.Id == userId && x.DeletedOn == deletedOn && x.ErasedAt == null)
+            .Where(x => x.Id == userId
+                && x.StatusId == UserStatusEnum.PendingDeletion
+                && x.StatusHistory.Where(h => h.StatusId == UserStatusEnum.PendingDeletion).Max(h => h.CreatedAt) == deletedOn)
             .ExecuteUpdateAsync(x => x
-                .SetProperty(u => u.ErasedAt, now)
+                .SetProperty(u => u.StatusId, UserStatusEnum.Erased)
                 .SetProperty(u => u.DisplayName, ErasedDisplayName)
                 .SetProperty(u => u.Email, (string?)null)
                 .SetProperty(u => u.EmailVerified, false)
@@ -77,6 +88,15 @@ public class DeletedAccountsCleanupJob(
         {
             return;
         }
+
+        dbContext.UserStatusHistories.Add(new UserStatusHistory
+        {
+            UserId = userId,
+            StatusId = UserStatusEnum.Erased,
+            CreatedAt = now
+        });
+
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         var userMediaStoreId = await dbContext.Users
             .IgnoreQueryFilters()

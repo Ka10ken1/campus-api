@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Data;
 using FirebaseAdmin.Messaging;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ public class FirebasePushNotificationSender(
     public async Task SendAsync(PushNotification notification, CancellationToken cancellationToken)
     {
         var tokens = await dbContext.DeviceTokens
-            .Where(x => notification.UserIds.Contains(x.UserId) && !x.User!.IsDeactivated)
+            .Where(x => notification.UserIds.Contains(x.UserId) && x.User!.StatusId == UserStatusEnum.Active)
             .Select(x => x.Token)
             .ToListAsync(cancellationToken);
 

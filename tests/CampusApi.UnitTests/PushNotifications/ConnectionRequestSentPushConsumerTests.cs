@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Data;
 using CampusApi.Data.Entities.Users;
 using CampusApi.Messaging.Contracts;
@@ -57,7 +58,7 @@ public class ConnectionRequestSentPushConsumerTests
     [Fact]
     public async Task Sends_nothing_when_the_requester_is_deactivated()
     {
-        _dbContext.Users.Add(new User { Id = _requesterId, DisplayName = "Nino", IsDeactivated = true });
+        _dbContext.Users.Add(new User { Id = _requesterId, DisplayName = "Nino", StatusId = UserStatusEnum.Deactivated });
         _dbContext.SaveChanges();
 
         await Consumer.Consume(TestConsumeContext.For(Event));

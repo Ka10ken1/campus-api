@@ -9,24 +9,34 @@ namespace CampusApi.Data.Entities.Users;
 public class User
 {
     public Guid Id { get; set; }
+
     public required string DisplayName { get; set; }
+
     public string? Email { get; set; }
     public bool EmailVerified { get; set; }
+
     public string? AvatarUrl { get; set; }
+
     public Guid MediaStoreId { get; set; }
+
     public Guid? AvatarFileId { get; set; }
     public FileObject? AvatarFile { get; set; }
+
     public string? Bio { get; set; }
+
     public List<string> Interests { get; set; } = [];
+
     public ProfileVisibilityEnum ProfileVisibility { get; set; }
     public MessagePermissionEnum MessagePermission { get; set; }
+
     public UserRoleEnum Role { get; set; }
-    public bool IsDeactivated { get; set; }
-    public DateTimeOffset? SuspendedAt { get; set; }
-    public DateTimeOffset? DeletedOn { get; set; }
-    public DateTimeOffset? ErasedAt { get; set; }
+
+    public UserStatusEnum StatusId { get; set; } = UserStatusEnum.Active;
+    public UserStatus? Status { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
+    public ICollection<UserStatusHistory> StatusHistory { get; set; } = [];
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = [];
     public ICollection<RefreshToken> RefreshTokens { get; set; } = [];
     public ICollection<UniversityEmail> UniversityEmails { get; set; } = [];

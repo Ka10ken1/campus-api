@@ -1,3 +1,4 @@
+using CampusApi.Data.Enums.Users;
 using CampusApi.Data;
 using CampusApi.Data.Entities.StudyPlans;
 using CampusApi.Data.Enums.StudyPlans;
@@ -29,7 +30,7 @@ public class StudyPlanReminderJob(
 
         var due = await dbContext.StudyPlans
             .Where(x => x.NextReminderAt != null && x.NextReminderAt <= now)
-            .Where(x => !x.OwnerUser!.IsDeactivated && x.OwnerUser.SuspendedAt == null && x.OwnerUser.DeletedOn == null)
+            .Where(x => x.OwnerUser!.StatusId == UserStatusEnum.Active)
             .OrderBy(x => x.NextReminderAt)
             .Take(BatchSize)
             .ToListAsync(cancellationToken);
