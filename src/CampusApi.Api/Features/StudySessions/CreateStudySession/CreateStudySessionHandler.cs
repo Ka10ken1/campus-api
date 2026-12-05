@@ -107,7 +107,7 @@ public class CreateStudySessionHandler(
             Participants =
             [
                 new StudySessionParticipant { UserId = userId, Status = RsvpStatusEnum.Going, RespondedAt = now },
-                ..inviteeIds.Select(x => new StudySessionParticipant { UserId = x, Status = RsvpStatusEnum.Invited, RespondedAt = now })
+                ..inviteeIds.Select(x => new StudySessionParticipant { UserId = x, Status = RsvpStatusEnum.Invited })
             ],
             CalendarEvents =
             [
